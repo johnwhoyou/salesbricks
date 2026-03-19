@@ -58,18 +58,14 @@ export function CustomerInfo({
         <div>
           <Label className="text-xs text-muted-foreground">Start Date</Label>
           <Popover>
-            <PopoverTrigger asChild>
-              <div
-                role="button"
-                tabIndex={0}
-                className={cn(
-                  "mt-1.5 flex h-9 w-full items-center gap-2 rounded-md border border-input bg-background px-3 text-sm cursor-pointer hover:bg-accent hover:text-accent-foreground",
-                  !dateValue && "text-muted-foreground"
-                )}
-              >
-                <CalendarIcon className="h-4 w-4 shrink-0" />
-                {dateValue ? format(dateValue, "MMM d, yyyy") : "Pick a date"}
-              </div>
+            <PopoverTrigger
+              className={cn(
+                "mt-1.5 flex h-9 w-full items-center gap-2 rounded-md border border-input bg-background px-3 text-sm cursor-pointer hover:bg-accent hover:text-accent-foreground",
+                !dateValue && "text-muted-foreground"
+              )}
+            >
+              <CalendarIcon className="h-4 w-4 shrink-0" />
+              {dateValue ? format(dateValue, "MMM d, yyyy") : "Pick a date"}
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0" align="start">
               <Calendar
