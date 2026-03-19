@@ -1,15 +1,10 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.db import engine, Base
-from app.models import *  # noqa: ensure models are registered
-from app.seed import seed
 
 
 @asynccontextmanager
-async def lifespan(app):
-    Base.metadata.create_all(bind=engine)
-    seed()
+async def lifespan(app: FastAPI):
     yield
 
 
@@ -22,11 +17,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-from app.routers import pricing, products, orders
-app.include_router(pricing.router)
-app.include_router(products.router)
-app.include_router(orders.router)
 
 
 @app.get("/api/v1/health")
