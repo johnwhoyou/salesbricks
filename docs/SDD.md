@@ -2,63 +2,53 @@
 
 ## 1. Data Modeling
 
-The schema uses five tables organized around two domains: **Catalog** (what can be sold) and **Orders** (what was sold).
+The schema is organized into two domains across six tables: **Catalog** (what can be sold) and **Orders** (what was sold).
 
-### Catalog Domain
+**Catalog layer.** `Product` is a grouping entity representing a service category (SIM, Internet, TV). Each product has one-to-many relationships with `Plan` (subscription tiers with base pricing) and `Addon` (optional extras with quantity support). Both carry a `billing_unit` field and an `is_active` flag for soft deletion, preserving FK integrity for historical orders.
 
-**Product** serves as a grouping entity (e.g., "Cloud Phone System"). Each product has a one-to-many relationship with both **Plan** and **Addon**. Plans represent the base subscription tier (e.g., "Standard — $29.99/mo"), while addons represent optional line items that can be attached to an order (e.g., "Extra Phone Number — $5.99/mo"). Both Plan and Addon carry a `billing_unit` field (`monthly`, `annual`) and an `is_active` flag for soft deletion, preserving FK integrity for existing orders rather than orphaning references.
+**Order layer.** `Order` captures customer info, contract terms (`contract_months`, `start_date`, `end_date`), and timestamps. `OrderPlan` is a junction table linking an order to multiple plans — one per product — with `price_at_purchase` (snapshots the catalog price at order creation), optional `override_price`, and per-line discount fields (`discount_type`, `discount_value`). `OrderAddon` follows the same pattern for addons, adding a `quantity` column.
 
-### Order Domain
+**Key design decision.** Price overrides and discounts live on order line items, not on catalog entities. The catalog remains immutable while every deal can have custom pricing — the same pattern Stripe uses with catalog Prices vs. InvoiceItem amount overrides.
 
-**Order** captures a single configured subscription: customer info, contract terms, and exactly one selected plan via a direct `plan_id` foreign key. The `price_at_purchase` column snapshots the catalog price at order creation time, ensuring historical accuracy even if catalog prices change later. Price overrides and discounts live on the order itself (`plan_price_override`, `plan_discount_type`, `plan_discount_value`), not on the catalog — the catalog remains immutable.
+**Discount semantics.** Fixed discounts apply to the entire line item total, not per unit: 3 x $5.99 with a $2.00 fixed discount = ($5.99 x 3) - $2.00 = $15.97/mo. Per-unit discounts can be achieved via price overrides instead. Percentage discounts apply as a multiplier on the line total, capped at 100%.
 
-**OrderAddon** is a junction table linking orders to addons with per-line-item `quantity`, `override_price`, `discount_type`, and `discount_value`. This mirrors the same override/discount pattern used on the plan line, giving sales teams full flexibility to negotiate pricing per line item (e.g., "20% off the plan, full price on addons").
-
-### Discount Semantics
-
-Fixed discounts apply to the entire line item total, not per unit: 3 x $5.99 with a $2.00 fixed discount = ($5.99 x 3) - $2.00 = $15.97. This prevents negative unit prices and matches how sales teams typically think about discounts. Percentage discounts apply as a multiplier on the line total.
-
-### Multi-Tenant Considerations
+## 2. Multi-Tenant Considerations
 
 The current schema is single-tenant. To support multi-tenancy:
 
-- Add a `tenant_id` column to Product, Plan, Addon, and Order tables.
-- Enforce tenant isolation via row-level security policies in PostgreSQL, or through query-scoped filtering at the ORM layer.
-- Extract tenant identity from JWT claims at the API layer, ensuring no cross-tenant data leakage.
+- Add a `tenant_id` FK to `Product` and `Order`; filter all queries by tenant at the ORM layer.
+- Enforce isolation via PostgreSQL row-level security (RLS) policies, ensuring no cross-tenant data leakage even from raw SQL.
+- For larger deployments requiring stricter isolation: schema-per-tenant partitioning.
+- Extract tenant identity from JWT claims at the API middleware layer.
 
-### Future Pricing Complexity
+## 3. Future Pricing Complexity
 
-The `billing_unit` field already supports monthly and annual cycles. To handle more advanced pricing models (volume-based, tiered, usage-based, one-time fees), the recommended approach is:
+The `billing_unit` field already supports monthly/annual cycles. The architecture is designed to extend to:
 
-- Introduce a **PricingRule** table with a `type` discriminator and a `configuration` JSON column for rule-specific parameters (e.g., tier thresholds, per-unit rates, included quantities).
-- Implement the pricing engine as a **strategy pattern**, where each rule type dispatches to a dedicated calculator. The stateless `/calculate-price` endpoint already provides the right abstraction boundary — the frontend does not need to know which pricing strategy is active.
+- **Volume-based / tiered pricing.** Add a `PriceTier` table linked to Plan with quantity thresholds and per-tier rates. Support both cumulative (graduated) and slab calculation modes via a `tier_mode` discriminator.
+- **Usage-based pricing.** Add `billing_unit: "usage"` and a `UsageRecord` table for metered consumption. The pricing service aggregates usage records at billing time rather than using a fixed base price.
+- **One-time fees.** Add `billing_unit: "one_time"` — the pricing service skips multiplication by `contract_months` for these items.
+- **Strategy pattern.** The pricing service's `_apply_discount` function is already isolated. A `PricingStrategy` interface could be introduced to swap calculation logic per billing type without modifying the core flow.
 
----
+## 4. Trade-offs & Assumptions
 
-## 2. Trade-offs & Assumptions
+| Decision | Rationale |
+|---|---|
+| **Single contract length per order** | A real telecom order might have different terms per product (24-month SIM, 12-month Internet). We chose a single `contract_months` on Order for simplicity. Per-plan terms would require `contract_months` on OrderPlan and complicate the cost summary UX. |
+| **Stateless price calculation** | The `/calculate-price` endpoint takes raw inputs and does not require a saved order. This enables real-time cost preview during order building. The client sends the full payload on every call — the UX benefit of instant feedback outweighs the payload overhead. |
+| **OrderPlan junction table** | Supports multi-plan bundles (SIM + Internet + TV in one order). "One plan per product" is enforced at the application level rather than the database level, keeping the schema flexible. |
+| **Fixed discounts per line item, not per unit** | Simpler mental model for sales teams. Per-unit discounts can be achieved via price overrides. |
+| **No authentication** | Out of scope for a take-home. Would implement via JWT middleware on FastAPI with role-based access control. |
 
-### Architectural Decisions
+## 5. What Was Not Implemented
 
-| Decision | Choice | Rationale |
-|---|---|---|
-| **Plan FK on Order** | Direct `plan_id` column | One plan per order; simpler than a junction table, fewer joins. `price_at_purchase` preserves the catalog price at the time of sale. |
-| **Price overrides on line items** | Override columns on Order / OrderAddon | Catalog stays immutable. Same pattern as Stripe (catalog Price vs. InvoiceItem amount override). |
-| **Per-line-item discounts** | Discount fields on each line item | More flexible than order-level discounts. Sales teams negotiate per line. |
-| **Soft delete** | `is_active` flag on Plans and Addons | Preserves FK integrity for historical orders. Hard delete would orphan references. |
-| **Stateless price calculation** | `/calculate-price` accepts a full payload, returns computed totals | No saved order required. Enables real-time UI preview and external integrations (e.g., a CRM calling the API to preview pricing). |
-| **Separate frontend/backend** | Next.js + FastAPI as independent services | Clear API boundary. Either side can be replaced or scaled independently. |
-| **Validation with zod** | zod schemas on the frontend | Native TypeScript type inference, first-class shadcn/ui form integration, single source of truth for validation rules and types. |
-| **REST API** | REST with JSON payloads | Simple, well-understood, sufficient for current scope. GraphQL would be a future consideration for internal APIs that need flexible field selection. |
+- **Authentication / RBAC.** Would add JWT auth via FastAPI middleware. Roles: admin (full CRUD), sales rep (create/edit own orders), viewer (read-only).
+- **Order status workflow.** Currently just `"draft"`. Would add a state machine: draft → confirmed → active → cancelled/expired, with validation rules governing each transition.
+- **Audit logging.** Would add an event sourcing table or change history to track who modified what and when, critical for sales compliance.
+- **Pagination.** Products and orders endpoints return all records. Would add cursor-based pagination for production workloads.
 
-### What Was Not Implemented
+## 6. Future Features
 
-- **Authentication / authorization** — Out of scope for a take-home exercise. In production, this would be the first addition (JWT-based auth, role-based access for sales reps vs. managers).
-- **Order editing UI** — The backend supports `PUT /orders/{id}`, but the frontend only creates new orders. Editing would reuse the same form components with pre-populated state.
-- **Pagination** — Product and order lists are unpaginated. Acceptable for the current seed data size; would add cursor-based pagination for production.
-- **Audit logging** — No change history is recorded. A production system would log who changed what and when, either via database triggers or application-level event sourcing.
-
-### Future Features
-
-- **AI-Powered Deal Assistant** — A GPT-integrated service that suggests optimal plan/addon combinations based on customer profile and historical order data, and auto-generates discount justifications for approval workflows.
-- **Reporting & Analytics** — Aggregate order data to surface MRR, ARPU, and discount frequency metrics via materialized views or a time-series store like TimescaleDB, exposed through a dashboard.
-- **CRM Integration** — Sync orders to Salesforce or HubSpot via an event-driven architecture: domain events (`order.created`, `order.updated`) publish to a message queue, consumed by CRM-specific adapter services. This decouples the core system from any single CRM vendor.
+- **AI integration.** Natural language order creation — *"Create a SIM Family plan for Acme Corp with 20% off and 3 data packs."* An LLM parses this into the structured API payload, dramatically speeding up sales rep workflows.
+- **Reporting.** Order analytics dashboard — revenue by product, discount impact analysis, average contract value, plan popularity. TimescaleDB for time-series aggregation.
+- **CRM integration.** Bidirectional sync with Salesforce/HubSpot via webhooks. When an order is confirmed, push the deal to CRM. When a CRM contact is updated, reflect in the order system. Event-driven architecture (`order.created`, `order.updated`) decouples the core system from any specific CRM vendor.
