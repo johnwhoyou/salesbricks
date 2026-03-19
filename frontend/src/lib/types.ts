@@ -31,6 +31,7 @@ export interface Discount {
 
 export interface SelectedPlan {
   plan_id: string;
+  product_id: string;
   price_override?: number;
   discount?: Discount;
 }
@@ -46,11 +47,11 @@ export interface OrderFormState {
   customer_name: string;
   start_date: string;
   contract_months: number;
-  plans: Record<string, SelectedPlan>; // keyed by product_id
+  plans: SelectedPlan[];
   addons: SelectedAddon[];
 }
 
-// Price calculation response types
+// Price calculation response
 export interface DiscountDetail {
   type: string;
   value: number;
@@ -59,6 +60,7 @@ export interface DiscountDetail {
 
 export interface PlanPriceDetail {
   name: string;
+  product_name: string;
   base_price: number;
   effective_price: number;
   discount: DiscountDetail | null;
