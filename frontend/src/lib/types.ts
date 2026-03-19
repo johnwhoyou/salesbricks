@@ -1,0 +1,83 @@
+export interface Product {
+  id: string;
+  name: string;
+  description: string;
+  plans: Plan[];
+  addons: Addon[];
+}
+
+export interface Plan {
+  id: string;
+  name: string;
+  description: string;
+  base_price: number;
+  billing_unit: string;
+}
+
+export interface Addon {
+  id: string;
+  name: string;
+  description: string;
+  base_price: number;
+  billing_unit: string;
+  unit_label: string | null;
+  has_quantity: boolean;
+}
+
+export interface Discount {
+  type: "percentage" | "fixed";
+  value: number;
+}
+
+export interface SelectedAddon {
+  addon_id: string;
+  quantity: number;
+  price_override?: number;
+  discount?: Discount;
+}
+
+export interface OrderFormState {
+  customer_name: string;
+  start_date: string;
+  contract_months: number;
+  plan_id: string | null;
+  plan_price_override?: number;
+  plan_discount?: Discount;
+  addons: SelectedAddon[];
+}
+
+export interface DiscountDetail {
+  type: string;
+  value: number;
+  amount: number;
+}
+
+export interface PlanPriceDetail {
+  name: string;
+  base_price: number;
+  effective_price: number;
+  discount: DiscountDetail | null;
+  monthly_cost: number;
+  total_cost: number;
+}
+
+export interface AddonPriceDetail {
+  name: string;
+  unit_price: number;
+  quantity: number;
+  discount: DiscountDetail | null;
+  monthly_cost: number;
+  total_cost: number;
+}
+
+export interface PriceSummary {
+  monthly_total: number;
+  contract_total: number;
+  contract_months: number;
+}
+
+export interface CalculatePriceResponse {
+  plan: PlanPriceDetail;
+  addons: AddonPriceDetail[];
+  summary: PriceSummary;
+}
