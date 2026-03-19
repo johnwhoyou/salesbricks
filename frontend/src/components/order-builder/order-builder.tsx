@@ -7,8 +7,7 @@ import { AddonSelector } from "./addon-selector";
 import { CostSummary } from "./cost-summary";
 import { useProducts } from "@/hooks/use-products";
 import { useCalculatePrice } from "@/hooks/use-calculate-price";
-import type { OrderFormState, SelectedAddon, Discount } from "@/lib/types";
-import { Button } from "@/components/ui/button";
+import type { OrderFormState, SelectedAddon } from "@/lib/types";
 import { apiFetch } from "@/lib/api";
 
 const initialState: OrderFormState = {
@@ -78,75 +77,77 @@ export function OrderBuilder() {
       });
       alert("Order created successfully!");
       setForm(initialState);
-    } catch (e) {
+    } catch {
       alert("Failed to create order.");
     }
   };
 
   if (productsLoading || !products) {
-    return <div className="p-8 text-sm text-muted-foreground">Loading...</div>;
+    return (
+      <div className="flex-1 flex items-center justify-center">
+        <span className="text-[13px] text-muted-foreground">Loading...</span>
+      </div>
+    );
   }
 
+  const canSubmit = !!form.plan_id && !!form.customer_name.trim();
+
   return (
-    <div className="flex gap-8 max-w-6xl mx-auto p-8">
-      {/* Left column — form */}
-      <div className="flex-1 space-y-8">
-        <CustomerInfo
-          customerName={form.customer_name}
-          startDate={form.start_date}
-          contractMonths={form.contract_months}
-          onCustomerNameChange={(v) => updateForm({ customer_name: v })}
-          onStartDateChange={(v) => updateForm({ start_date: v })}
-          onContractMonthsChange={(v) => updateForm({ contract_months: v })}
-        />
+    <div className="flex-1 flex min-h-0">
+      {/* Left — builder */}
+      <div className="flex-1 overflow-y-auto">
+        <div className="max-w-2xl mx-auto px-6 py-6 space-y-6">
+          <CustomerInfo
+            customerName={form.customer_name}
+            startDate={form.start_date}
+            contractMonths={form.contract_months}
+            onCustomerNameChange={(v) => updateForm({ customer_name: v })}
+            onStartDateChange={(v) => updateForm({ start_date: v })}
+            onContractMonthsChange={(v) => updateForm({ contract_months: v })}
+          />
 
-        <PlanSelector
-          products={products}
-          selectedPlanId={form.plan_id}
-          planPriceOverride={form.plan_price_override}
-          planDiscount={form.plan_discount}
-          onPlanSelect={(id) =>
-            updateForm({
-              plan_id: id,
-              plan_price_override: undefined,
-              plan_discount: undefined,
-            })
-          }
-          onPlanPriceOverrideChange={(v) =>
-            updateForm({ plan_price_override: v })
-          }
-          onPlanDiscountChange={(d) => updateForm({ plan_discount: d })}
-        />
+          <PlanSelector
+            products={products}
+            selectedPlanId={form.plan_id}
+            planPriceOverride={form.plan_price_override}
+            planDiscount={form.plan_discount}
+            onPlanSelect={(id) =>
+              updateForm({
+                plan_id: id,
+                plan_price_override: undefined,
+                plan_discount: undefined,
+              })
+            }
+            onPlanPriceOverrideChange={(v) =>
+              updateForm({ plan_price_override: v })
+            }
+            onPlanDiscountChange={(d) => updateForm({ plan_discount: d })}
+          />
 
-        <AddonSelector
-          products={products}
-          selectedAddons={form.addons}
-          onToggleAddon={toggleAddon}
-          onAddonQuantityChange={(id, qty) =>
-            updateAddon(id, { quantity: qty })
-          }
-          onAddonPriceOverrideChange={(id, v) =>
-            updateAddon(id, { price_override: v })
-          }
-          onAddonDiscountChange={(id, d) => updateAddon(id, { discount: d })}
-        />
-
-        <Button
-          onClick={handleSubmit}
-          disabled={!form.plan_id || !form.customer_name}
-          className="w-full"
-        >
-          Create Order
-        </Button>
+          <AddonSelector
+            products={products}
+            selectedAddons={form.addons}
+            onToggleAddon={toggleAddon}
+            onAddonQuantityChange={(id, qty) =>
+              updateAddon(id, { quantity: qty })
+            }
+            onAddonPriceOverrideChange={(id, v) =>
+              updateAddon(id, { price_override: v })
+            }
+            onAddonDiscountChange={(id, d) => updateAddon(id, { discount: d })}
+          />
+        </div>
       </div>
 
-      {/* Right column — cost summary */}
-      <div className="w-80 shrink-0">
-        <div className="sticky top-8">
+      {/* Right — summary panel */}
+      <div className="w-[340px] shrink-0 border-l border-border/60 overflow-y-auto bg-muted/30">
+        <div className="sticky top-0">
           <CostSummary
             data={priceData}
             isLoading={priceLoading}
             contractMonths={form.contract_months}
+            canSubmit={canSubmit}
+            onSubmit={handleSubmit}
           />
         </div>
       </div>

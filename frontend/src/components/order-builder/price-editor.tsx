@@ -27,9 +27,9 @@ export function PriceEditor({
   onDiscountChange,
 }: PriceEditorProps) {
   return (
-    <div className="flex items-center gap-3 mt-2">
-      <div className="flex-1">
-        <Label className="text-xs text-muted-foreground">Price</Label>
+    <div className="flex items-end gap-2">
+      <div className="w-24">
+        <Label className="text-[10px] text-muted-foreground">Override price</Label>
         <Input
           type="number"
           step="0.01"
@@ -41,11 +41,12 @@ export function PriceEditor({
               e.target.value ? parseFloat(e.target.value) : undefined
             )
           }
-          className="h-8 text-sm"
+          onClick={(e) => e.stopPropagation()}
+          className="h-7 text-[13px] bg-background font-mono"
         />
       </div>
-      <div className="w-28">
-        <Label className="text-xs text-muted-foreground">Discount</Label>
+      <div className="w-20">
+        <Label className="text-[10px] text-muted-foreground">Discount</Label>
         <Select
           value={discount?.type ?? "none"}
           onValueChange={(v) => {
@@ -59,19 +60,22 @@ export function PriceEditor({
             }
           }}
         >
-          <SelectTrigger className="h-8 text-sm">
+          <SelectTrigger
+            className="h-7 text-[13px] bg-background"
+            onClick={(e) => e.stopPropagation()}
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="none">None</SelectItem>
-            <SelectItem value="percentage">%</SelectItem>
-            <SelectItem value="fixed">$</SelectItem>
+            <SelectItem value="none" className="text-[13px]">None</SelectItem>
+            <SelectItem value="percentage" className="text-[13px]">%</SelectItem>
+            <SelectItem value="fixed" className="text-[13px]">$</SelectItem>
           </SelectContent>
         </Select>
       </div>
       {discount && (
-        <div className="w-20">
-          <Label className="text-xs text-muted-foreground">Value</Label>
+        <div className="w-16">
+          <Label className="text-[10px] text-muted-foreground">Value</Label>
           <Input
             type="number"
             step="0.01"
@@ -83,7 +87,8 @@ export function PriceEditor({
                 value: parseFloat(e.target.value) || 0,
               })
             }
-            className="h-8 text-sm"
+            onClick={(e) => e.stopPropagation()}
+            className="h-7 text-[13px] bg-background font-mono"
           />
         </div>
       )}

@@ -1,6 +1,5 @@
 "use client";
 
-import { Card } from "@/components/ui/card";
 import { PriceEditor } from "./price-editor";
 import type { Product, Discount } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -24,59 +23,77 @@ export function PlanSelector({
   onPlanPriceOverrideChange,
   onPlanDiscountChange,
 }: PlanSelectorProps) {
-  const selectedPlan = products
-    .flatMap((p) => p.plans)
-    .find((p) => p.id === selectedPlanId);
-
   return (
-    <div className="space-y-4">
-      <h2 className="text-sm font-medium text-foreground">Select a Plan</h2>
-      {products.map((product) => (
-        <div key={product.id} className="space-y-2">
-          <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-            {product.name}
-          </h3>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+    <section>
+      <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground mb-3">
+        Plan
+      </h2>
+      <div className="rounded-lg border border-border/60 overflow-hidden divide-y divide-border/30">
+        {products.map((product) => (
+          <div key={product.id}>
+            <div className="px-3 py-1.5 bg-muted/40">
+              <span className="text-[11px] font-medium text-muted-foreground">
+                {product.name}
+              </span>
+            </div>
             {product.plans.map((plan) => {
               const isSelected = plan.id === selectedPlanId;
               return (
-                <Card
-                  key={plan.id}
-                  className={cn(
-                    "p-3 cursor-pointer transition-colors border",
-                    isSelected
-                      ? "border-foreground bg-foreground/[0.03]"
-                      : "border-border hover:border-foreground/30"
-                  )}
-                  onClick={() => onPlanSelect(plan.id)}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium">{plan.name}</span>
-                    <span className="text-sm text-muted-foreground">
-                      ${plan.base_price.toFixed(2)}/mo
+                <div key={plan.id}>
+                  <div
+                    className={cn(
+                      "flex items-center px-3 py-2 cursor-pointer transition-colors",
+                      isSelected ? "bg-primary/[0.04]" : "hover:bg-muted/50"
+                    )}
+                    onClick={() => onPlanSelect(plan.id)}
+                  >
+                    <div className="mr-3 shrink-0">
+                      <div
+                        className={cn(
+                          "w-[14px] h-[14px] rounded-full border-[1.5px] transition-colors flex items-center justify-center",
+                          isSelected
+                            ? "border-foreground bg-foreground"
+                            : "border-muted-foreground/30"
+                        )}
+                      >
+                        {isSelected && (
+                          <div className="w-[5px] h-[5px] rounded-full bg-background" />
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <span className="text-[13px] font-medium text-foreground/90">
+                        {plan.name}
+                      </span>
+                      <span className="text-[12px] text-muted-foreground ml-2">
+                        {plan.description}
+                      </span>
+                    </div>
+                    <span className="text-[13px] tabular-nums text-muted-foreground ml-4 font-mono">
+                      ${plan.base_price.toFixed(2)}
+                      <span className="text-[11px] font-sans">/mo</span>
                     </span>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {plan.description}
-                  </p>
-                </Card>
+
+                  {isSelected && (
+                    <div className="px-3 py-2.5 bg-primary/[0.02] border-t border-border/20">
+                      <div className="pl-[26px]">
+                        <PriceEditor
+                          basePrice={plan.base_price}
+                          priceOverride={planPriceOverride}
+                          discount={planDiscount}
+                          onPriceOverrideChange={onPlanPriceOverrideChange}
+                          onDiscountChange={onPlanDiscountChange}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>
-        </div>
-      ))}
-
-      {selectedPlan && (
-        <div className="pl-1">
-          <PriceEditor
-            basePrice={selectedPlan.base_price}
-            priceOverride={planPriceOverride}
-            discount={planDiscount}
-            onPriceOverrideChange={onPlanPriceOverrideChange}
-            onDiscountChange={onPlanDiscountChange}
-          />
-        </div>
-      )}
-    </div>
+        ))}
+      </div>
+    </section>
   );
 }
