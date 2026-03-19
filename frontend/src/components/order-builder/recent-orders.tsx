@@ -7,17 +7,31 @@ export function RecentOrders() {
   const { data: orders, isLoading } = useOrders();
 
   if (isLoading) {
-    return null;
+    return (
+      <div className="space-y-3">
+        <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          Orders
+        </h2>
+        <p className="text-sm text-muted-foreground">Loading...</p>
+      </div>
+    );
   }
 
   if (!orders || orders.length === 0) {
-    return null;
+    return (
+      <div className="space-y-3">
+        <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          Orders
+        </h2>
+        <p className="text-sm text-muted-foreground">No orders yet.</p>
+      </div>
+    );
   }
 
   return (
     <div className="space-y-3">
       <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-        Recent Orders
+        Orders
       </h2>
       <div className="rounded-md border border-border overflow-hidden">
         <table className="w-full text-sm">

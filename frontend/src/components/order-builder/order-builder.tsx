@@ -2,11 +2,11 @@
 
 import { useState, useCallback, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { CustomerInfo } from "./customer-info";
 import { PlanSelector } from "./plan-selector";
 import { AddonSelector } from "./addon-selector";
 import { CostSummary } from "./cost-summary";
-import { RecentOrders } from "./recent-orders";
 import { useProducts } from "@/hooks/use-products";
 import { useCalculatePrice } from "@/hooks/use-calculate-price";
 import type { OrderFormState, SelectedPlan, SelectedAddon, Discount } from "@/lib/types";
@@ -24,6 +24,7 @@ const initialState: OrderFormState = {
 export function OrderBuilder() {
   const [form, setForm] = useState<OrderFormState>(initialState);
   const queryClient = useQueryClient();
+  const router = useRouter();
   const { data: products, isLoading: productsLoading } = useProducts();
   const { data: priceData, isLoading: priceLoading } = useCalculatePrice(form);
 
@@ -127,8 +128,8 @@ export function OrderBuilder() {
           })),
         }),
       });
-      setForm(initialState);
       queryClient.invalidateQueries({ queryKey: ["orders"] });
+      router.push("/orders");
     } catch {
       alert("Failed to create order.");
     }
@@ -143,21 +144,7 @@ export function OrderBuilder() {
   }
 
   return (
-    <>
-      {/* Header */}
-      <header className="flex items-center justify-between px-8 h-[52px] border-b border-border bg-card">
-        <div className="flex items-center gap-3">
-          <span className="text-[13px] font-semibold tracking-tight">Salesbrick</span>
-          <span className="text-muted-foreground/40 text-lg font-light">/</span>
-          <span className="text-[13px] text-muted-foreground">New Order</span>
-        </div>
-        <span className="text-[11px] uppercase tracking-wider text-muted-foreground px-2 py-1 bg-muted rounded">
-          Draft
-        </span>
-      </header>
-
-      {/* Main content */}
-      <div className="flex gap-8 max-w-[1200px] mx-auto p-8">
+    <div className="flex gap-8 max-w-[1200px] mx-auto p-8">
         {/* Left column — form */}
         <div className="flex-1 min-w-0 space-y-8">
           <CustomerInfo
@@ -205,7 +192,6 @@ export function OrderBuilder() {
             Create Order
           </Button>
 
-          <RecentOrders />
         </div>
 
         {/* Right column — cost summary */}
@@ -219,6 +205,5 @@ export function OrderBuilder() {
           </div>
         </div>
       </div>
-    </>
   );
 }
