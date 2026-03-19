@@ -32,7 +32,6 @@ class OrderPlanResponse(BaseModel):
     plan_id: UUID
     plan_name: str
     product_name: str
-    base_price: float
     price_at_purchase: float
     override_price: float | None
     discount_type: str | None

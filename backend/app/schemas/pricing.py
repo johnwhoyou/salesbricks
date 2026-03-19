@@ -34,6 +34,7 @@ class DiscountDetail(BaseModel):
 
 class PlanPriceDetail(BaseModel):
     name: str
+    product_name: str
     base_price: float
     effective_price: float
     discount: DiscountDetail | None = None
