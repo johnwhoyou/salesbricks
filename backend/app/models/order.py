@@ -16,20 +16,28 @@ class Order(Base):
     billing_frequency: Mapped[str] = mapped_column(String(20), default="monthly")
     status: Mapped[str] = mapped_column(String(20), default="draft")
 
-    # Plan fields (one plan per order, directly on the order)
-    plan_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("plans.id"))
-    price_at_purchase: Mapped[float] = mapped_column(Numeric(10, 2))
-    plan_price_override: Mapped[float | None] = mapped_column(Numeric(10, 2), nullable=True)
-    plan_discount_type: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    plan_discount_value: Mapped[float | None] = mapped_column(Numeric(10, 2), nullable=True)
-
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc)
     )
 
+    plans: Mapped[list["OrderPlan"]] = relationship(back_populates="order", cascade="all, delete-orphan")
+    addons: Mapped[list["OrderAddon"]] = relationship(back_populates="order", cascade="all, delete-orphan")
+
+
+class OrderPlan(Base):
+    __tablename__ = "order_plans"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orders.id"))
+    plan_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("plans.id"))
+    price_at_purchase: Mapped[float] = mapped_column(Numeric(10, 2))
+    override_price: Mapped[float | None] = mapped_column(Numeric(10, 2), nullable=True)
+    discount_type: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    discount_value: Mapped[float | None] = mapped_column(Numeric(10, 2), nullable=True)
+
+    order: Mapped["Order"] = relationship(back_populates="plans")
     plan: Mapped["Plan"] = relationship()
-    addons: Mapped[list["OrderAddon"]] = relationship(back_populates="order")
 
 
 class OrderAddon(Base):

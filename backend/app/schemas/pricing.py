@@ -7,6 +7,12 @@ class DiscountInput(BaseModel):
     value: float = Field(ge=0)
 
 
+class PlanInput(BaseModel):
+    plan_id: UUID
+    price_override: float | None = None
+    discount: DiscountInput | None = None
+
+
 class AddonInput(BaseModel):
     addon_id: UUID
     quantity: int = Field(default=1, ge=1)
@@ -15,10 +21,8 @@ class AddonInput(BaseModel):
 
 
 class CalculatePriceRequest(BaseModel):
-    plan_id: UUID
-    plan_price_override: float | None = None
+    plans: list[PlanInput] = Field(min_length=1)
     contract_months: int = Field(ge=1)
-    plan_discount: DiscountInput | None = None
     addons: list[AddonInput] = []
 
 
@@ -53,6 +57,6 @@ class PriceSummary(BaseModel):
 
 
 class CalculatePriceResponse(BaseModel):
-    plan: PlanPriceDetail
+    plans: list[PlanPriceDetail]
     addons: list[AddonPriceDetail]
     summary: PriceSummary

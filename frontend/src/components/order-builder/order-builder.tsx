@@ -1,20 +1,20 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { CustomerInfo } from "./customer-info";
 import { PlanSelector } from "./plan-selector";
 import { AddonSelector } from "./addon-selector";
 import { CostSummary } from "./cost-summary";
 import { useProducts } from "@/hooks/use-products";
 import { useCalculatePrice } from "@/hooks/use-calculate-price";
-import type { OrderFormState, SelectedAddon } from "@/lib/types";
+import type { OrderFormState, SelectedAddon, SelectedPlan, Discount } from "@/lib/types";
 import { apiFetch } from "@/lib/api";
 
 const initialState: OrderFormState = {
   customer_name: "",
   start_date: new Date().toISOString().split("T")[0],
   contract_months: 12,
-  plan_id: null,
+  plans: {},
   addons: [],
 };
 
@@ -28,6 +28,56 @@ export function OrderBuilder() {
       setForm((prev) => ({ ...prev, ...updates })),
     []
   );
+
+  // Plan selection: one plan per product, keyed by product_id
+  const selectPlan = useCallback((productId: string, planId: string) => {
+    setForm((prev) => {
+      const oldPlan = prev.plans[productId];
+      const isDeselect = oldPlan?.plan_id === planId;
+
+      const newPlans = { ...prev.plans };
+      if (isDeselect) {
+        delete newPlans[productId];
+      } else {
+        newPlans[productId] = { plan_id: planId };
+      }
+
+      // Remove addons for deselected product
+      const selectedProductIds = new Set(Object.keys(newPlans));
+      const newAddons = products
+        ? prev.addons.filter((a) => {
+            const addonProduct = products.find((p) =>
+              p.addons.some((ad) => ad.id === a.addon_id)
+            );
+            return addonProduct && selectedProductIds.has(addonProduct.id);
+          })
+        : prev.addons;
+
+      return { ...prev, plans: newPlans, addons: newAddons };
+    });
+  }, [products]);
+
+  const updatePlanOverride = useCallback((productId: string, priceOverride: number | undefined) => {
+    setForm((prev) => {
+      const plan = prev.plans[productId];
+      if (!plan) return prev;
+      return {
+        ...prev,
+        plans: { ...prev.plans, [productId]: { ...plan, price_override: priceOverride } },
+      };
+    });
+  }, []);
+
+  const updatePlanDiscount = useCallback((productId: string, discount: Discount | undefined) => {
+    setForm((prev) => {
+      const plan = prev.plans[productId];
+      if (!plan) return prev;
+      return {
+        ...prev,
+        plans: { ...prev.plans, [productId]: { ...plan, discount } },
+      };
+    });
+  }, []);
 
   const updateAddon = useCallback(
     (addonId: string, updates: Partial<SelectedAddon>) => {
@@ -53,8 +103,14 @@ export function OrderBuilder() {
     });
   }, []);
 
+  const selectedPlanIds = useMemo(
+    () => Object.values(form.plans).map((p) => p.plan_id),
+    [form.plans]
+  );
+
   const handleSubmit = async () => {
-    if (!form.plan_id || !form.customer_name) return;
+    const planEntries = Object.values(form.plans);
+    if (planEntries.length === 0 || !form.customer_name) return;
     try {
       await apiFetch("/api/v1/orders", {
         method: "POST",
@@ -62,10 +118,12 @@ export function OrderBuilder() {
           customer_name: form.customer_name,
           start_date: form.start_date,
           contract_months: form.contract_months,
-          plan_id: form.plan_id,
-          plan_price_override: form.plan_price_override,
-          plan_discount_type: form.plan_discount?.type,
-          plan_discount_value: form.plan_discount?.value,
+          plans: planEntries.map((p) => ({
+            plan_id: p.plan_id,
+            override_price: p.price_override,
+            discount_type: p.discount?.type,
+            discount_value: p.discount?.value,
+          })),
           addons: form.addons.map((a) => ({
             addon_id: a.addon_id,
             quantity: a.quantity,
@@ -93,7 +151,7 @@ export function OrderBuilder() {
     );
   }
 
-  const canSubmit = !!form.plan_id && !!form.customer_name.trim();
+  const canSubmit = Object.keys(form.plans).length > 0 && !!form.customer_name.trim();
 
   return (
     <div className="flex-1 flex min-h-0">
@@ -120,31 +178,15 @@ export function OrderBuilder() {
 
           <PlanSelector
             products={products}
-            selectedPlanId={form.plan_id}
-            planPriceOverride={form.plan_price_override}
-            planDiscount={form.plan_discount}
-            onPlanSelect={(id) => {
-              const oldProduct = form.plan_id
-                ? products.find((p) => p.plans.some((pl) => pl.id === form.plan_id))
-                : null;
-              const newProduct = products.find((p) => p.plans.some((pl) => pl.id === id));
-              const productChanged = oldProduct?.id !== newProduct?.id;
-              updateForm({
-                plan_id: id,
-                plan_price_override: undefined,
-                plan_discount: undefined,
-                ...(productChanged ? { addons: [] } : {}),
-              });
-            }}
-            onPlanPriceOverrideChange={(v) =>
-              updateForm({ plan_price_override: v })
-            }
-            onPlanDiscountChange={(d) => updateForm({ plan_discount: d })}
+            selectedPlans={form.plans}
+            onPlanSelect={selectPlan}
+            onPlanPriceOverrideChange={updatePlanOverride}
+            onPlanDiscountChange={updatePlanDiscount}
           />
 
           <AddonSelector
             products={products}
-            selectedPlanId={form.plan_id}
+            selectedPlanIds={selectedPlanIds}
             selectedAddons={form.addons}
             onToggleAddon={toggleAddon}
             onAddonQuantityChange={(id, qty) =>

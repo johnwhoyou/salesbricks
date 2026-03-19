@@ -25,26 +25,31 @@ def _apply_discount(
 
 
 def calculate_price(req: CalculatePriceRequest, db: Session) -> CalculatePriceResponse:
-    # Plan
-    plan = db.query(Plan).filter(Plan.id == req.plan_id).one()
-    plan_effective = req.plan_price_override if req.plan_price_override is not None else float(plan.base_price)
-    plan_monthly, plan_discount_amt = _apply_discount(
-        plan_effective,
-        req.plan_discount.type if req.plan_discount else None,
-        req.plan_discount.value if req.plan_discount else None,
-    )
-    plan_detail = PlanPriceDetail(
-        name=plan.name,
-        base_price=float(plan.base_price),
-        effective_price=plan_effective,
-        discount=DiscountDetail(
-            type=req.plan_discount.type,
-            value=req.plan_discount.value,
-            amount=plan_discount_amt,
-        ) if req.plan_discount and plan_discount_amt > 0 else None,
-        monthly_cost=plan_monthly,
-        total_cost=round(plan_monthly * req.contract_months, 2),
-    )
+    # Plans
+    plan_details: list[PlanPriceDetail] = []
+    plans_monthly_total = 0.0
+
+    for plan_input in req.plans:
+        plan = db.query(Plan).filter(Plan.id == plan_input.plan_id).one()
+        plan_effective = plan_input.price_override if plan_input.price_override is not None else float(plan.base_price)
+        plan_monthly, plan_discount_amt = _apply_discount(
+            plan_effective,
+            plan_input.discount.type if plan_input.discount else None,
+            plan_input.discount.value if plan_input.discount else None,
+        )
+        plan_details.append(PlanPriceDetail(
+            name=plan.name,
+            base_price=float(plan.base_price),
+            effective_price=plan_effective,
+            discount=DiscountDetail(
+                type=plan_input.discount.type,
+                value=plan_input.discount.value,
+                amount=plan_discount_amt,
+            ) if plan_input.discount and plan_discount_amt > 0 else None,
+            monthly_cost=plan_monthly,
+            total_cost=round(plan_monthly * req.contract_months, 2),
+        ))
+        plans_monthly_total += plan_monthly
 
     # Addons
     addon_details: list[AddonPriceDetail] = []
@@ -71,11 +76,11 @@ def calculate_price(req: CalculatePriceRequest, db: Session) -> CalculatePriceRe
         ))
 
     # Summary
-    monthly_total = round(plan_monthly + sum(a.monthly_cost for a in addon_details), 2)
+    monthly_total = round(plans_monthly_total + sum(a.monthly_cost for a in addon_details), 2)
     summary = PriceSummary(
         monthly_total=monthly_total,
         contract_total=round(monthly_total * req.contract_months, 2),
         contract_months=req.contract_months,
     )
 
-    return CalculatePriceResponse(plan=plan_detail, addons=addon_details, summary=summary)
+    return CalculatePriceResponse(plans=plan_details, addons=addon_details, summary=summary)

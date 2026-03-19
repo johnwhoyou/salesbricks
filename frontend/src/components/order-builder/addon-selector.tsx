@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 interface AddonSelectorProps {
   products: Product[];
-  selectedPlanId: string | null;
+  selectedPlanIds: string[];
   selectedAddons: SelectedAddon[];
   onToggleAddon: (addonId: string) => void;
   onAddonQuantityChange: (addonId: string, quantity: number) => void;
@@ -16,7 +16,7 @@ interface AddonSelectorProps {
 
 export function AddonSelector({
   products,
-  selectedPlanId,
+  selectedPlanIds,
   selectedAddons,
   onToggleAddon,
   onAddonQuantityChange,
@@ -26,13 +26,10 @@ export function AddonSelector({
   const isChecked = (id: string) => selectedAddons.some((a) => a.addon_id === id);
   const getSelected = (id: string) => selectedAddons.find((a) => a.addon_id === id);
 
-  // Find which product the selected plan belongs to
-  const selectedProduct = selectedPlanId
-    ? products.find((p) => p.plans.some((plan) => plan.id === selectedPlanId))
-    : null;
-
-  // Only show addons for the selected plan's product
-  const relevantProducts = selectedProduct ? [selectedProduct] : [];
+  // Show addons for products that have a selected plan
+  const relevantProducts = products.filter((p) =>
+    p.plans.some((plan) => selectedPlanIds.includes(plan.id)) && p.addons.length > 0
+  );
 
   return (
     <section>
@@ -40,20 +37,21 @@ export function AddonSelector({
         Addons
       </label>
 
-      {!selectedPlanId ? (
+      {selectedPlanIds.length === 0 ? (
         <p className="text-[13px] text-muted-foreground">
           Select a plan to see available addons.
         </p>
-      ) : relevantProducts.every((p) => p.addons.length === 0) ? (
+      ) : relevantProducts.length === 0 ? (
         <p className="text-[13px] text-muted-foreground">
-          No addons available for this plan.
+          No addons available for selected plans.
         </p>
       ) : (
       <div className="space-y-6">
-        {relevantProducts.map((product) => {
-          if (product.addons.length === 0) return null;
-          return (
-            <div key={product.id}>
+        {relevantProducts.map((product) => (
+          <div key={product.id}>
+            <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-widest mb-2">
+              {product.name}
+            </div>
               <div className="grid grid-cols-1 gap-2">
                 {product.addons.map((addon) => {
                   const checked = isChecked(addon.id);
@@ -154,9 +152,8 @@ export function AddonSelector({
                   );
                 })}
               </div>
-            </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
       )}
     </section>

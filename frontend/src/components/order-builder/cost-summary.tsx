@@ -31,35 +31,39 @@ export function CostSummary({
         </div>
       ) : (
         <div className="flex-1 space-y-4">
-          {/* Plan */}
-          <div className="p-3 rounded-lg bg-card border border-border">
-            <div className="flex justify-between items-baseline">
-              <span className="text-[13px] font-medium text-foreground">
-                {data.plan.name}
-              </span>
-              <span className="font-mono text-[13px] font-medium text-foreground">
-                ${data.plan.monthly_cost.toFixed(2)}
-              </span>
-            </div>
-            {data.plan.effective_price !== data.plan.base_price && (
-              <div className="text-[11px] text-muted-foreground mt-1">
-                <span className="line-through">${data.plan.base_price.toFixed(2)}</span>
-                <span className="mx-1">→</span>
-                <span>${data.plan.effective_price.toFixed(2)}</span>
+          {/* Plans */}
+          <div className="space-y-2">
+            {data.plans.map((plan, i) => (
+              <div key={i} className="p-3 rounded-lg bg-card border border-border">
+                <div className="flex justify-between items-baseline">
+                  <span className="text-[13px] font-medium text-foreground">
+                    {plan.name}
+                  </span>
+                  <span className="font-mono text-[13px] font-medium text-foreground">
+                    ${plan.monthly_cost.toFixed(2)}
+                  </span>
+                </div>
+                {plan.effective_price !== plan.base_price && (
+                  <div className="text-[11px] text-muted-foreground mt-1">
+                    <span className="line-through">${plan.base_price.toFixed(2)}</span>
+                    <span className="mx-1">→</span>
+                    <span>${plan.effective_price.toFixed(2)}</span>
+                  </div>
+                )}
+                {plan.discount && (
+                  <div className="text-[11px] mt-0.5">
+                    <span className="text-muted-foreground">
+                      {plan.discount.type === "percentage"
+                        ? `${plan.discount.value}% off`
+                        : `$${plan.discount.value.toFixed(2)} off`}
+                    </span>
+                    <span className="text-emerald-600 ml-1">
+                      −${plan.discount.amount.toFixed(2)}
+                    </span>
+                  </div>
+                )}
               </div>
-            )}
-            {data.plan.discount && (
-              <div className="text-[11px] mt-0.5">
-                <span className="text-muted-foreground">
-                  {data.plan.discount.type === "percentage"
-                    ? `${data.plan.discount.value}% off`
-                    : `$${data.plan.discount.value.toFixed(2)} off`}
-                </span>
-                <span className="text-emerald-600 ml-1">
-                  −${data.plan.discount.amount.toFixed(2)}
-                </span>
-              </div>
-            )}
+            ))}
           </div>
 
           {/* Addons */}

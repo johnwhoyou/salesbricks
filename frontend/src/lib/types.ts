@@ -29,6 +29,12 @@ export interface Discount {
   value: number;
 }
 
+export interface SelectedPlan {
+  plan_id: string;
+  price_override?: number;
+  discount?: Discount;
+}
+
 export interface SelectedAddon {
   addon_id: string;
   quantity: number;
@@ -40,12 +46,11 @@ export interface OrderFormState {
   customer_name: string;
   start_date: string;
   contract_months: number;
-  plan_id: string | null;
-  plan_price_override?: number;
-  plan_discount?: Discount;
+  plans: Record<string, SelectedPlan>; // keyed by product_id
   addons: SelectedAddon[];
 }
 
+// Price calculation response types
 export interface DiscountDetail {
   type: string;
   value: number;
@@ -77,7 +82,7 @@ export interface PriceSummary {
 }
 
 export interface CalculatePriceResponse {
-  plan: PlanPriceDetail;
+  plans: PlanPriceDetail[];
   addons: AddonPriceDetail[];
   summary: PriceSummary;
 }
