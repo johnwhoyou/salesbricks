@@ -85,7 +85,10 @@ export function OrderBuilder() {
   if (productsLoading || !products) {
     return (
       <div className="flex-1 flex items-center justify-center">
-        <span className="text-[13px] text-muted-foreground">Loading...</span>
+        <div className="flex items-center gap-2">
+          <div className="w-4 h-4 border-2 border-[#333] border-t-[#888] rounded-full animate-spin" />
+          <span className="text-[13px] text-[#666]">Loading...</span>
+        </div>
       </div>
     );
   }
@@ -96,7 +99,16 @@ export function OrderBuilder() {
     <div className="flex-1 flex min-h-0">
       {/* Left — builder */}
       <div className="flex-1 overflow-y-auto">
-        <div className="max-w-2xl mx-auto px-6 py-6 space-y-6">
+        <div className="max-w-[680px] mx-auto px-6 py-8 space-y-8">
+          <div>
+            <h1 className="text-[22px] font-semibold tracking-tight text-white mb-1">
+              New Order
+            </h1>
+            <p className="text-[14px] text-[#666]">
+              Configure a subscription for your customer.
+            </p>
+          </div>
+
           <CustomerInfo
             customerName={form.customer_name}
             startDate={form.start_date}
@@ -140,7 +152,7 @@ export function OrderBuilder() {
       </div>
 
       {/* Right — summary panel */}
-      <div className="w-[340px] shrink-0 border-l border-border/60 overflow-y-auto bg-muted/30">
+      <div className="w-[360px] shrink-0 border-l border-[#222] overflow-y-auto">
         <div className="sticky top-0">
           <CostSummary
             data={priceData}

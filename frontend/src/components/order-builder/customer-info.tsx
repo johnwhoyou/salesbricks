@@ -1,6 +1,5 @@
 "use client";
 
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -30,32 +29,32 @@ export function CustomerInfo({
 }: CustomerInfoProps) {
   return (
     <section>
-      <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground mb-3">
+      <label className="text-[13px] font-medium text-[#888] mb-3 block">
         Customer
-      </h2>
-      <div className="grid grid-cols-[1fr_140px_140px] gap-2">
-        <Input
+      </label>
+      <div className="grid grid-cols-[1fr_150px_150px] gap-3">
+        <input
           value={customerName}
           onChange={(e) => onCustomerNameChange(e.target.value)}
           placeholder="Customer name"
-          className="h-8 text-[13px] bg-background"
+          className="h-10 px-3 text-[14px] text-white bg-[#0a0a0a] border border-[#222] rounded-lg placeholder:text-[#444] focus:outline-none focus:border-[#444] focus:ring-1 focus:ring-[#333] transition-colors"
         />
-        <Input
+        <input
           type="date"
           value={startDate}
           onChange={(e) => onStartDateChange(e.target.value)}
-          className="h-8 text-[13px] bg-background"
+          className="h-10 px-3 text-[14px] text-white bg-[#0a0a0a] border border-[#222] rounded-lg focus:outline-none focus:border-[#444] focus:ring-1 focus:ring-[#333] transition-colors [color-scheme:dark]"
         />
         <Select
           value={String(contractMonths)}
           onValueChange={(v) => v && onContractMonthsChange(parseInt(v))}
         >
-          <SelectTrigger className="h-8 text-[13px] bg-background">
+          <SelectTrigger className="h-10 text-[14px] bg-[#0a0a0a] border-[#222] rounded-lg hover:border-[#333] transition-colors">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="bg-[#111] border-[#222]">
             {CONTRACT_OPTIONS.map((m) => (
-              <SelectItem key={m} value={String(m)} className="text-[13px]">
+              <SelectItem key={m} value={String(m)} className="text-[14px] text-[#ededed] focus:bg-[#222] focus:text-white">
                 {m} {m === 1 ? "month" : "months"}
               </SelectItem>
             ))}
