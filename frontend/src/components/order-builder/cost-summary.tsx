@@ -1,6 +1,5 @@
 "use client";
 
-import { Card } from "@/components/ui/card";
 import type { CalculatePriceResponse } from "@/lib/types";
 
 interface CostSummaryProps {
@@ -12,19 +11,19 @@ interface CostSummaryProps {
 export function CostSummary({ data, isLoading, contractMonths }: CostSummaryProps) {
   if (!data) {
     return (
-      <Card className="p-5">
+      <div className="rounded-md border border-border bg-card p-5">
         <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground mb-4">
           Cost Summary
         </h2>
         <p className="text-sm text-muted-foreground">
           Select a plan to see pricing.
         </p>
-      </Card>
+      </div>
     );
   }
 
   return (
-    <Card className="p-5">
+    <div className="rounded-md border border-border bg-card p-5">
       <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground mb-4">
         Cost Summary
       </h2>
@@ -113,6 +112,6 @@ export function CostSummary({ data, isLoading, contractMonths }: CostSummaryProp
           ${data.summary.contract_total.toFixed(2)}
         </span>
       </div>
-    </Card>
+    </div>
   );
 }

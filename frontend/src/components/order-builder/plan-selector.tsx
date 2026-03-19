@@ -1,6 +1,5 @@
 "use client";
 
-import { Card } from "@/components/ui/card";
 import { PriceEditor } from "./price-editor";
 import type { Product, SelectedPlan, Discount } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -63,13 +62,13 @@ export function PlanSelector({
               {product.plans.map((plan) => {
                 const isSelected = selected?.plan_id === plan.id;
                 return (
-                  <Card
+                  <div
                     key={plan.id}
                     className={cn(
-                      "p-3 cursor-pointer transition-all duration-150",
+                      "p-3 rounded-md border cursor-pointer transition-all duration-150",
                       isSelected
                         ? "border-foreground bg-foreground/[0.03] border-l-[3px] pl-[11px]"
-                        : "border-border hover:border-muted-foreground/30"
+                        : "border-border hover:border-foreground/30 bg-card"
                     )}
                     onClick={() => onPlanToggle(plan.id, product.id)}
                   >
@@ -82,7 +81,7 @@ export function PlanSelector({
                     <p className="text-xs text-muted-foreground mt-1">
                       {plan.description}
                     </p>
-                  </Card>
+                  </div>
                 );
               })}
             </div>

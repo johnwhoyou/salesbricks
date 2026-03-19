@@ -57,7 +57,7 @@ export function CustomerInfo({
           <Label className="text-xs text-muted-foreground">Contract Length</Label>
           <Select
             value={String(contractMonths)}
-            onValueChange={(v) => onContractMonthsChange(parseInt(v))}
+            onValueChange={(v) => v && onContractMonthsChange(parseInt(v))}
           >
             <SelectTrigger className="mt-1.5">
               <SelectValue />

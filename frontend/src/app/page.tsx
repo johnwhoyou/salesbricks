@@ -1,7 +1,9 @@
+import { OrderBuilder } from "@/components/order-builder/order-builder";
+
 export default function Home() {
   return (
-    <main className="flex min-h-screen items-center justify-center">
-      <h1 className="text-2xl font-semibold">Salesbrick — Order Builder</h1>
+    <main className="min-h-screen bg-background">
+      <OrderBuilder />
     </main>
   );
 }

@@ -1,20 +1,21 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback } from "react";
 import { CustomerInfo } from "./customer-info";
 import { PlanSelector } from "./plan-selector";
 import { AddonSelector } from "./addon-selector";
 import { CostSummary } from "./cost-summary";
 import { useProducts } from "@/hooks/use-products";
 import { useCalculatePrice } from "@/hooks/use-calculate-price";
-import type { OrderFormState, SelectedAddon, SelectedPlan, Discount } from "@/lib/types";
+import type { OrderFormState, SelectedPlan, SelectedAddon, Discount } from "@/lib/types";
+import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 
 const initialState: OrderFormState = {
   customer_name: "",
   start_date: new Date().toISOString().split("T")[0],
   contract_months: 12,
-  plans: {},
+  plans: [],
   addons: [],
 };
 
@@ -29,62 +30,29 @@ export function OrderBuilder() {
     []
   );
 
-  // Plan selection: one plan per product, keyed by product_id
-  const selectPlan = useCallback((productId: string, planId: string) => {
+  // Multi-plan toggle: one plan per product
+  const togglePlan = useCallback((planId: string, productId: string) => {
     setForm((prev) => {
-      const oldPlan = prev.plans[productId];
-      const isDeselect = oldPlan?.plan_id === planId;
-
-      const newPlans = { ...prev.plans };
-      if (isDeselect) {
-        delete newPlans[productId];
-      } else {
-        newPlans[productId] = { plan_id: planId };
+      const existing = prev.plans.find((p) => p.product_id === productId);
+      if (existing?.plan_id === planId) {
+        // Deselect
+        return { ...prev, plans: prev.plans.filter((p) => p.product_id !== productId) };
       }
-
-      // Remove addons for deselected product
-      const selectedProductIds = new Set(Object.keys(newPlans));
-      const newAddons = products
-        ? prev.addons.filter((a) => {
-            const addonProduct = products.find((p) =>
-              p.addons.some((ad) => ad.id === a.addon_id)
-            );
-            return addonProduct && selectedProductIds.has(addonProduct.id);
-          })
-        : prev.addons;
-
-      return { ...prev, plans: newPlans, addons: newAddons };
-    });
-  }, [products]);
-
-  const updatePlanOverride = useCallback((productId: string, priceOverride: number | undefined) => {
-    setForm((prev) => {
-      const plan = prev.plans[productId];
-      if (!plan) return prev;
+      // Select or replace within product group
+      const filtered = prev.plans.filter((p) => p.product_id !== productId);
       return {
         ...prev,
-        plans: { ...prev.plans, [productId]: { ...plan, price_override: priceOverride } },
+        plans: [...filtered, { plan_id: planId, product_id: productId }],
       };
     });
   }, []);
 
-  const updatePlanDiscount = useCallback((productId: string, discount: Discount | undefined) => {
-    setForm((prev) => {
-      const plan = prev.plans[productId];
-      if (!plan) return prev;
-      return {
-        ...prev,
-        plans: { ...prev.plans, [productId]: { ...plan, discount } },
-      };
-    });
-  }, []);
-
-  const updateAddon = useCallback(
-    (addonId: string, updates: Partial<SelectedAddon>) => {
+  const updatePlan = useCallback(
+    (planId: string, updates: Partial<SelectedPlan>) => {
       setForm((prev) => ({
         ...prev,
-        addons: prev.addons.map((a) =>
-          a.addon_id === addonId ? { ...a, ...updates } : a
+        plans: prev.plans.map((p) =>
+          p.plan_id === planId ? { ...p, ...updates } : p
         ),
       }));
     },
@@ -103,14 +71,20 @@ export function OrderBuilder() {
     });
   }, []);
 
-  const selectedPlanIds = useMemo(
-    () => Object.values(form.plans).map((p) => p.plan_id),
-    [form.plans]
+  const updateAddon = useCallback(
+    (addonId: string, updates: Partial<SelectedAddon>) => {
+      setForm((prev) => ({
+        ...prev,
+        addons: prev.addons.map((a) =>
+          a.addon_id === addonId ? { ...a, ...updates } : a
+        ),
+      }));
+    },
+    []
   );
 
   const handleSubmit = async () => {
-    const planEntries = Object.values(form.plans);
-    if (planEntries.length === 0 || !form.customer_name) return;
+    if (form.plans.length === 0 || !form.customer_name) return;
     try {
       await apiFetch("/api/v1/orders", {
         method: "POST",
@@ -118,7 +92,7 @@ export function OrderBuilder() {
           customer_name: form.customer_name,
           start_date: form.start_date,
           contract_months: form.contract_months,
-          plans: planEntries.map((p) => ({
+          plans: form.plans.map((p) => ({
             plan_id: p.plan_id,
             override_price: p.price_override,
             discount_type: p.discount?.type,
@@ -142,31 +116,30 @@ export function OrderBuilder() {
 
   if (productsLoading || !products) {
     return (
-      <div className="flex-1 flex items-center justify-center">
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 border-2 border-border border-t-muted-foreground rounded-full animate-spin" />
-          <span className="text-[13px] text-muted-foreground">Loading...</span>
-        </div>
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <p className="text-sm text-muted-foreground">Loading products...</p>
       </div>
     );
   }
 
-  const canSubmit = Object.keys(form.plans).length > 0 && !!form.customer_name.trim();
-
   return (
-    <div className="flex-1 flex min-h-0">
-      {/* Left — builder */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="max-w-[680px] mx-auto px-6 py-8 space-y-8">
-          <div>
-            <h1 className="text-[22px] font-semibold tracking-tight text-foreground mb-1">
-              New Order
-            </h1>
-            <p className="text-[14px] text-muted-foreground">
-              Configure a subscription for your customer.
-            </p>
-          </div>
+    <>
+      {/* Header */}
+      <header className="flex items-center justify-between px-8 h-[52px] border-b border-border bg-card">
+        <div className="flex items-center gap-3">
+          <span className="text-[13px] font-semibold tracking-tight">Salesbrick</span>
+          <span className="text-muted-foreground/40 text-lg font-light">/</span>
+          <span className="text-[13px] text-muted-foreground">New Order</span>
+        </div>
+        <span className="text-[11px] uppercase tracking-wider text-muted-foreground px-2 py-1 bg-muted rounded">
+          Draft
+        </span>
+      </header>
 
+      {/* Main content */}
+      <div className="flex gap-8 max-w-[1200px] mx-auto p-8">
+        {/* Left column — form */}
+        <div className="flex-1 min-w-0 space-y-8">
           <CustomerInfo
             customerName={form.customer_name}
             startDate={form.start_date}
@@ -179,14 +152,17 @@ export function OrderBuilder() {
           <PlanSelector
             products={products}
             selectedPlans={form.plans}
-            onPlanSelect={selectPlan}
-            onPlanPriceOverrideChange={updatePlanOverride}
-            onPlanDiscountChange={updatePlanDiscount}
+            onPlanToggle={togglePlan}
+            onPlanPriceOverrideChange={(planId, v) =>
+              updatePlan(planId, { price_override: v })
+            }
+            onPlanDiscountChange={(planId, d) =>
+              updatePlan(planId, { discount: d })
+            }
           />
 
           <AddonSelector
             products={products}
-            selectedPlanIds={selectedPlanIds}
             selectedAddons={form.addons}
             onToggleAddon={toggleAddon}
             onAddonQuantityChange={(id, qty) =>
@@ -195,23 +171,31 @@ export function OrderBuilder() {
             onAddonPriceOverrideChange={(id, v) =>
               updateAddon(id, { price_override: v })
             }
-            onAddonDiscountChange={(id, d) => updateAddon(id, { discount: d })}
+            onAddonDiscountChange={(id, d) =>
+              updateAddon(id, { discount: d })
+            }
           />
-        </div>
-      </div>
 
-      {/* Right — summary panel */}
-      <div className="w-[360px] shrink-0 border-l border-border overflow-y-auto">
-        <div className="sticky top-0">
-          <CostSummary
-            data={priceData}
-            isLoading={priceLoading}
-            contractMonths={form.contract_months}
-            canSubmit={canSubmit}
-            onSubmit={handleSubmit}
-          />
+          <Button
+            onClick={handleSubmit}
+            disabled={form.plans.length === 0 || !form.customer_name}
+            className="w-full h-10"
+          >
+            Create Order
+          </Button>
+        </div>
+
+        {/* Right column — cost summary */}
+        <div className="w-80 shrink-0">
+          <div className="sticky top-8">
+            <CostSummary
+              data={priceData}
+              isLoading={priceLoading}
+              contractMonths={form.contract_months}
+            />
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }
