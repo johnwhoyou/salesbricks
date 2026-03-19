@@ -23,6 +23,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+from app.routers import pricing
+app.include_router(pricing.router)
+
 
 @app.get("/api/v1/health")
 def health():
