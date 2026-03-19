@@ -26,7 +26,7 @@ export function AddonSelector({
 
   return (
     <section>
-      <label className="text-[13px] font-medium text-[#888] mb-3 block">
+      <label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground mb-3 block">
         Addons
       </label>
       <div className="space-y-6">
@@ -34,7 +34,7 @@ export function AddonSelector({
           if (product.addons.length === 0) return null;
           return (
             <div key={product.id}>
-              <div className="text-[12px] font-medium text-[#555] uppercase tracking-wider mb-2">
+              <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-widest mb-2">
                 {product.name}
               </div>
               <div className="grid grid-cols-1 gap-2">
@@ -45,10 +45,10 @@ export function AddonSelector({
                     <div key={addon.id}>
                       <div
                         className={cn(
-                          "group relative flex items-center px-4 py-3 rounded-lg border cursor-pointer transition-all duration-150",
+                          "group relative flex items-center px-4 py-3 rounded-lg border cursor-pointer transition-colors",
                           checked
-                            ? "border-[#ededed] bg-[#0a0a0a]"
-                            : "border-[#222] bg-[#0a0a0a] hover:border-[#444] hover:bg-[#111]"
+                            ? "border-foreground bg-foreground/[0.03]"
+                            : "border-border bg-card hover:border-muted-foreground/30"
                         )}
                         onClick={() => onToggleAddon(addon.id)}
                       >
@@ -58,15 +58,15 @@ export function AddonSelector({
                             className={cn(
                               "w-4 h-4 rounded border-[1.5px] transition-all flex items-center justify-center",
                               checked
-                                ? "border-white bg-white"
-                                : "border-[#444] group-hover:border-[#666]"
+                                ? "border-foreground bg-foreground"
+                                : "border-border group-hover:border-muted-foreground/50"
                             )}
                           >
                             {checked && (
                               <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
                                 <path
                                   d="M2 5L4 7L8 3"
-                                  stroke="black"
+                                  stroke="white"
                                   strokeWidth="1.5"
                                   strokeLinecap="round"
                                   strokeLinejoin="round"
@@ -76,18 +76,18 @@ export function AddonSelector({
                           </div>
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="text-[14px] font-medium text-[#ededed]">
+                          <div className="text-[13px] font-medium text-foreground">
                             {addon.name}
                           </div>
-                          <div className="text-[13px] text-[#666]">
+                          <div className="text-[13px] text-muted-foreground">
                             {addon.description}
                           </div>
                         </div>
                         <div className="text-right ml-4">
-                          <span className="text-[14px] font-mono font-medium text-[#ededed]">
+                          <span className="font-mono text-[12px] text-muted-foreground">
                             ${addon.base_price.toFixed(2)}
                           </span>
-                          <span className="text-[12px] text-[#555]">
+                          <span className="text-[12px] text-muted-foreground">
                             /mo{addon.unit_label ? ` · ${addon.unit_label}` : ""}
                           </span>
                         </div>
@@ -95,14 +95,14 @@ export function AddonSelector({
 
                       {/* Expanded controls */}
                       {checked && (
-                        <div className="mt-2 ml-7 pl-4 border-l-2 border-[#222] py-2">
+                        <div className="mt-2 ml-7 pl-4 border-l-2 border-border py-2">
                           <div
                             className="flex items-end gap-3"
                             onClick={(e) => e.stopPropagation()}
                           >
                             {addon.has_quantity && (
                               <div className="w-16">
-                                <label className="text-[11px] text-[#555] block mb-1">
+                                <label className="text-[11px] text-muted-foreground block mb-1">
                                   Qty
                                 </label>
                                 <input
@@ -115,7 +115,7 @@ export function AddonSelector({
                                       Math.max(1, parseInt(e.target.value) || 1)
                                     )
                                   }
-                                  className="w-full h-8 px-2 text-[13px] font-mono text-white bg-[#0a0a0a] border border-[#222] rounded-md focus:outline-none focus:border-[#444] transition-colors"
+                                  className="w-full h-8 px-2 text-[13px] font-mono text-foreground bg-card border border-border rounded-md focus:outline-none focus:border-foreground transition-colors"
                                 />
                               </div>
                             )}

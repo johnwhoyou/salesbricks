@@ -27,7 +27,7 @@ export function PriceEditor({
   return (
     <div className="flex items-end gap-3">
       <div className="w-24">
-        <label className="text-[11px] text-[#555] block mb-1">Price override</label>
+        <label className="text-[11px] text-muted-foreground block mb-1">Price override</label>
         <input
           type="number"
           step="0.01"
@@ -40,11 +40,11 @@ export function PriceEditor({
             )
           }
           onClick={(e) => e.stopPropagation()}
-          className="w-full h-8 px-2 text-[13px] font-mono text-white bg-[#0a0a0a] border border-[#222] rounded-md placeholder:text-[#333] focus:outline-none focus:border-[#444] transition-colors"
+          className="w-full h-8 px-2 text-[13px] font-mono text-foreground bg-card border border-border rounded-md placeholder:text-muted-foreground/50 focus:outline-none focus:border-foreground transition-colors"
         />
       </div>
       <div className="w-20">
-        <label className="text-[11px] text-[#555] block mb-1">Discount</label>
+        <label className="text-[11px] text-muted-foreground block mb-1">Discount</label>
         <Select
           value={discount?.type ?? "none"}
           onValueChange={(v) => {
@@ -59,21 +59,21 @@ export function PriceEditor({
           }}
         >
           <SelectTrigger
-            className="h-8 text-[13px] bg-[#0a0a0a] border-[#222] rounded-md hover:border-[#333]"
+            className="h-8 text-[13px] bg-card border-border rounded-md hover:border-muted-foreground/30"
             onClick={(e) => e.stopPropagation()}
           >
             <SelectValue />
           </SelectTrigger>
-          <SelectContent className="bg-[#111] border-[#222]">
-            <SelectItem value="none" className="text-[13px] text-[#ededed] focus:bg-[#222]">None</SelectItem>
-            <SelectItem value="percentage" className="text-[13px] text-[#ededed] focus:bg-[#222]">%</SelectItem>
-            <SelectItem value="fixed" className="text-[13px] text-[#ededed] focus:bg-[#222]">$</SelectItem>
+          <SelectContent className="bg-popover border-border">
+            <SelectItem value="none" className="text-[13px] text-foreground focus:bg-accent focus:text-accent-foreground">None</SelectItem>
+            <SelectItem value="percentage" className="text-[13px] text-foreground focus:bg-accent focus:text-accent-foreground">%</SelectItem>
+            <SelectItem value="fixed" className="text-[13px] text-foreground focus:bg-accent focus:text-accent-foreground">$</SelectItem>
           </SelectContent>
         </Select>
       </div>
       {discount && (
         <div className="w-16">
-          <label className="text-[11px] text-[#555] block mb-1">Value</label>
+          <label className="text-[11px] text-muted-foreground block mb-1">Value</label>
           <input
             type="number"
             step="0.01"
@@ -86,7 +86,7 @@ export function PriceEditor({
               })
             }
             onClick={(e) => e.stopPropagation()}
-            className="w-full h-8 px-2 text-[13px] font-mono text-white bg-[#0a0a0a] border border-[#222] rounded-md placeholder:text-[#333] focus:outline-none focus:border-[#444] transition-colors"
+            className="w-full h-8 px-2 text-[13px] font-mono text-foreground bg-card border border-border rounded-md focus:outline-none focus:border-foreground transition-colors"
           />
         </div>
       )}

@@ -25,13 +25,13 @@ export function PlanSelector({
 }: PlanSelectorProps) {
   return (
     <section>
-      <label className="text-[13px] font-medium text-[#888] mb-3 block">
+      <label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground mb-3 block">
         Plan
       </label>
       <div className="space-y-6">
         {products.map((product) => (
           <div key={product.id}>
-            <div className="text-[12px] font-medium text-[#555] uppercase tracking-wider mb-2">
+            <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-widest mb-2">
               {product.name}
             </div>
             <div className="grid grid-cols-1 gap-2">
@@ -41,10 +41,10 @@ export function PlanSelector({
                   <div key={plan.id}>
                     <div
                       className={cn(
-                        "group relative flex items-center px-4 py-3 rounded-lg border cursor-pointer transition-all duration-150",
+                        "group relative flex items-center px-4 py-3 rounded-lg cursor-pointer transition-colors",
                         isSelected
-                          ? "border-[#ededed] bg-[#0a0a0a]"
-                          : "border-[#222] bg-[#0a0a0a] hover:border-[#444] hover:bg-[#111]"
+                          ? "border border-foreground bg-foreground/[0.03] border-l-[3px]"
+                          : "border border-border bg-card hover:border-muted-foreground/30"
                       )}
                       onClick={() => onPlanSelect(plan.id)}
                     >
@@ -54,34 +54,34 @@ export function PlanSelector({
                           className={cn(
                             "w-4 h-4 rounded-full border-[1.5px] transition-all flex items-center justify-center",
                             isSelected
-                              ? "border-white bg-white"
-                              : "border-[#444] group-hover:border-[#666]"
+                              ? "border-foreground bg-foreground"
+                              : "border-border group-hover:border-muted-foreground/50"
                           )}
                         >
                           {isSelected && (
-                            <div className="w-[6px] h-[6px] rounded-full bg-black" />
+                            <div className="w-[6px] h-[6px] rounded-full bg-primary-foreground" />
                           )}
                         </div>
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="text-[14px] font-medium text-[#ededed]">
+                        <div className="text-[13px] font-medium text-foreground">
                           {plan.name}
                         </div>
-                        <div className="text-[13px] text-[#666]">
+                        <div className="text-[13px] text-muted-foreground">
                           {plan.description}
                         </div>
                       </div>
                       <div className="text-right ml-4">
-                        <span className="text-[14px] font-mono font-medium text-[#ededed]">
+                        <span className="font-mono text-[12px] text-muted-foreground">
                           ${plan.base_price.toFixed(2)}
                         </span>
-                        <span className="text-[12px] text-[#555]">/mo</span>
+                        <span className="text-[12px] text-muted-foreground">/mo</span>
                       </div>
                     </div>
 
                     {/* Inline price editor */}
                     {isSelected && (
-                      <div className="mt-2 ml-7 pl-4 border-l-2 border-[#222] py-2">
+                      <div className="mt-2 ml-7 pl-4 border-l-2 border-border py-2">
                         <PriceEditor
                           basePrice={plan.base_price}
                           priceOverride={planPriceOverride}
