@@ -1,7 +1,15 @@
 "use client";
 
+import { format, parseISO } from "date-fns";
+import { CalendarIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -9,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
 interface CustomerInfoProps {
   customerName: string;
@@ -29,6 +38,8 @@ export function CustomerInfo({
   onStartDateChange,
   onContractMonthsChange,
 }: CustomerInfoProps) {
+  const dateValue = startDate ? parseISO(startDate) : undefined;
+
   return (
     <div className="space-y-3">
       <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -46,12 +57,33 @@ export function CustomerInfo({
         </div>
         <div>
           <Label className="text-xs text-muted-foreground">Start Date</Label>
-          <Input
-            type="date"
-            value={startDate}
-            onChange={(e) => onStartDateChange(e.target.value)}
-            className="mt-1.5"
-          />
+          <Popover>
+            <PopoverTrigger asChild>
+              <div
+                role="button"
+                tabIndex={0}
+                className={cn(
+                  "mt-1.5 flex h-9 w-full items-center gap-2 rounded-md border border-input bg-background px-3 text-sm cursor-pointer hover:bg-accent hover:text-accent-foreground",
+                  !dateValue && "text-muted-foreground"
+                )}
+              >
+                <CalendarIcon className="h-4 w-4 shrink-0" />
+                {dateValue ? format(dateValue, "MMM d, yyyy") : "Pick a date"}
+              </div>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar
+                mode="single"
+                selected={dateValue}
+                onSelect={(date) => {
+                  if (date) {
+                    onStartDateChange(format(date, "yyyy-MM-dd"));
+                  }
+                }}
+                initialFocus
+              />
+            </PopoverContent>
+          </Popover>
         </div>
         <div>
           <Label className="text-xs text-muted-foreground">Contract Length</Label>
