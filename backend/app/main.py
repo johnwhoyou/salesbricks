@@ -1,7 +1,19 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from app.db import engine, Base
+from app.models import *  # noqa: ensure models are registered
+from app.seed import seed
 
-app = FastAPI(title="Salesbrick Order Builder API")
+
+@asynccontextmanager
+async def lifespan(app):
+    Base.metadata.create_all(bind=engine)
+    seed()
+    yield
+
+
+app = FastAPI(title="Salesbrick Order Builder API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
