@@ -1,0 +1,155 @@
+"use client";
+
+import { useState, useCallback } from "react";
+import { CustomerInfo } from "./customer-info";
+import { PlanSelector } from "./plan-selector";
+import { AddonSelector } from "./addon-selector";
+import { CostSummary } from "./cost-summary";
+import { useProducts } from "@/hooks/use-products";
+import { useCalculatePrice } from "@/hooks/use-calculate-price";
+import type { OrderFormState, SelectedAddon, Discount } from "@/lib/types";
+import { Button } from "@/components/ui/button";
+import { apiFetch } from "@/lib/api";
+
+const initialState: OrderFormState = {
+  customer_name: "",
+  start_date: new Date().toISOString().split("T")[0],
+  contract_months: 12,
+  plan_id: null,
+  addons: [],
+};
+
+export function OrderBuilder() {
+  const [form, setForm] = useState<OrderFormState>(initialState);
+  const { data: products, isLoading: productsLoading } = useProducts();
+  const { data: priceData, isLoading: priceLoading } = useCalculatePrice(form);
+
+  const updateForm = useCallback(
+    (updates: Partial<OrderFormState>) =>
+      setForm((prev) => ({ ...prev, ...updates })),
+    []
+  );
+
+  const updateAddon = useCallback(
+    (addonId: string, updates: Partial<SelectedAddon>) => {
+      setForm((prev) => ({
+        ...prev,
+        addons: prev.addons.map((a) =>
+          a.addon_id === addonId ? { ...a, ...updates } : a
+        ),
+      }));
+    },
+    []
+  );
+
+  const toggleAddon = useCallback((addonId: string) => {
+    setForm((prev) => {
+      const exists = prev.addons.find((a) => a.addon_id === addonId);
+      return {
+        ...prev,
+        addons: exists
+          ? prev.addons.filter((a) => a.addon_id !== addonId)
+          : [...prev.addons, { addon_id: addonId, quantity: 1 }],
+      };
+    });
+  }, []);
+
+  const handleSubmit = async () => {
+    if (!form.plan_id || !form.customer_name) return;
+    try {
+      await apiFetch("/api/v1/orders", {
+        method: "POST",
+        body: JSON.stringify({
+          customer_name: form.customer_name,
+          start_date: form.start_date,
+          contract_months: form.contract_months,
+          plan_id: form.plan_id,
+          plan_price_override: form.plan_price_override,
+          plan_discount_type: form.plan_discount?.type,
+          plan_discount_value: form.plan_discount?.value,
+          addons: form.addons.map((a) => ({
+            addon_id: a.addon_id,
+            quantity: a.quantity,
+            override_price: a.price_override,
+            discount_type: a.discount?.type,
+            discount_value: a.discount?.value,
+          })),
+        }),
+      });
+      alert("Order created successfully!");
+      setForm(initialState);
+    } catch (e) {
+      alert("Failed to create order.");
+    }
+  };
+
+  if (productsLoading || !products) {
+    return <div className="p-8 text-sm text-muted-foreground">Loading...</div>;
+  }
+
+  return (
+    <div className="flex gap-8 max-w-6xl mx-auto p-8">
+      {/* Left column — form */}
+      <div className="flex-1 space-y-8">
+        <CustomerInfo
+          customerName={form.customer_name}
+          startDate={form.start_date}
+          contractMonths={form.contract_months}
+          onCustomerNameChange={(v) => updateForm({ customer_name: v })}
+          onStartDateChange={(v) => updateForm({ start_date: v })}
+          onContractMonthsChange={(v) => updateForm({ contract_months: v })}
+        />
+
+        <PlanSelector
+          products={products}
+          selectedPlanId={form.plan_id}
+          planPriceOverride={form.plan_price_override}
+          planDiscount={form.plan_discount}
+          onPlanSelect={(id) =>
+            updateForm({
+              plan_id: id,
+              plan_price_override: undefined,
+              plan_discount: undefined,
+            })
+          }
+          onPlanPriceOverrideChange={(v) =>
+            updateForm({ plan_price_override: v })
+          }
+          onPlanDiscountChange={(d) => updateForm({ plan_discount: d })}
+        />
+
+        <AddonSelector
+          products={products}
+          selectedAddons={form.addons}
+          onToggleAddon={toggleAddon}
+          onAddonQuantityChange={(id, qty) =>
+            updateAddon(id, { quantity: qty })
+          }
+          onAddonPriceOverrideChange={(id, v) =>
+            updateAddon(id, { price_override: v })
+          }
+          onAddonDiscountChange={(id, d) => updateAddon(id, { discount: d })}
+        />
+
+        <Button
+          onClick={handleSubmit}
+          disabled={!form.plan_id || !form.customer_name}
+          className="w-full"
+        >
+          Create Order
+        </Button>
+      </div>
+
+      {/* Right column — cost summary */}
+      <div className="w-80 shrink-0">
+        <div className="sticky top-8">
+          <CostSummary
+            data={priceData}
+            isLoading={priceLoading}
+            contractMonths={form.contract_months}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
