@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useCallback, useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { CustomerInfo } from "./customer-info";
 import { PlanSelector } from "./plan-selector";
 import { AddonSelector } from "./addon-selector";
 import { CostSummary } from "./cost-summary";
+import { RecentOrders } from "./recent-orders";
 import { useProducts } from "@/hooks/use-products";
 import { useCalculatePrice } from "@/hooks/use-calculate-price";
 import type { OrderFormState, SelectedPlan, SelectedAddon, Discount } from "@/lib/types";
@@ -21,6 +23,7 @@ const initialState: OrderFormState = {
 
 export function OrderBuilder() {
   const [form, setForm] = useState<OrderFormState>(initialState);
+  const queryClient = useQueryClient();
   const { data: products, isLoading: productsLoading } = useProducts();
   const { data: priceData, isLoading: priceLoading } = useCalculatePrice(form);
 
@@ -124,8 +127,8 @@ export function OrderBuilder() {
           })),
         }),
       });
-      alert("Order created successfully!");
       setForm(initialState);
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
     } catch {
       alert("Failed to create order.");
     }
@@ -201,6 +204,8 @@ export function OrderBuilder() {
           >
             Create Order
           </Button>
+
+          <RecentOrders />
         </div>
 
         {/* Right column — cost summary */}

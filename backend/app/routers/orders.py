@@ -67,6 +67,21 @@ def _load_order(db: Session, order_id: UUID) -> Order:
     return order
 
 
+@router.get("/orders", response_model=list[OrderResponse])
+def list_orders(db: Session = Depends(get_db)):
+    orders = (
+        db.query(Order)
+        .options(
+            joinedload(Order.plans).joinedload(OrderPlan.plan).joinedload(Plan.product),
+            joinedload(Order.addons).joinedload(OrderAddon.addon),
+        )
+        .order_by(Order.created_at.desc())
+        .limit(20)
+        .all()
+    )
+    return [_to_response(o) for o in orders]
+
+
 @router.post("/orders", response_model=OrderResponse, status_code=201)
 def create_order(req: CreateOrderRequest, db: Session = Depends(get_db)):
     end_date = req.start_date + relativedelta(months=req.contract_months)

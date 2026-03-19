@@ -88,3 +88,38 @@ export interface CalculatePriceResponse {
   addons: AddonPriceDetail[];
   summary: PriceSummary;
 }
+
+// Order list response
+export interface OrderPlanItem {
+  id: string;
+  plan_id: string;
+  plan_name: string;
+  product_name: string;
+  price_at_purchase: number;
+  override_price: number | null;
+  discount_type: string | null;
+  discount_value: number | null;
+}
+
+export interface OrderAddonItem {
+  id: string;
+  addon_id: string;
+  addon_name: string;
+  base_price: number;
+  quantity: number;
+  override_price: number | null;
+  discount_type: string | null;
+  discount_value: number | null;
+}
+
+export interface OrderSummary {
+  id: string;
+  customer_name: string;
+  start_date: string;
+  contract_months: number;
+  end_date: string;
+  billing_frequency: string;
+  status: string;
+  plans: OrderPlanItem[];
+  addons: OrderAddonItem[];
+}
