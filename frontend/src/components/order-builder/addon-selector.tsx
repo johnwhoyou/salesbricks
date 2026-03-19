@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 
 interface AddonSelectorProps {
   products: Product[];
+  selectedProductIds: Set<string>;
   selectedAddons: SelectedAddon[];
   onToggleAddon: (addonId: string) => void;
   onAddonQuantityChange: (addonId: string, quantity: number) => void;
@@ -18,6 +19,7 @@ interface AddonSelectorProps {
 
 export function AddonSelector({
   products,
+  selectedProductIds,
   selectedAddons,
   onToggleAddon,
   onAddonQuantityChange,
@@ -27,14 +29,30 @@ export function AddonSelector({
   const getSelected = (addonId: string) =>
     selectedAddons.find((a) => a.addon_id === addonId);
 
+  const relevantProducts = products.filter(
+    (p) => p.addons.length > 0 && selectedProductIds.has(p.id)
+  );
+
+  if (relevantProducts.length === 0) {
+    return (
+      <div className="space-y-3">
+        <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          Addons
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Select a plan to see available addons.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
         Addons
       </h2>
 
-      {products.map((product) => {
-        if (product.addons.length === 0) return null;
+      {relevantProducts.map((product) => {
         return (
           <div key={product.id} className="space-y-2">
             <h3 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">

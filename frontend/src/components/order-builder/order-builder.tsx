@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { CustomerInfo } from "./customer-info";
 import { PlanSelector } from "./plan-selector";
 import { AddonSelector } from "./addon-selector";
@@ -30,13 +30,30 @@ export function OrderBuilder() {
     []
   );
 
+  // Build addon→product lookup for cleanup on plan deselect
+  const addonProductMap = useMemo(() => {
+    const map = new Map<string, string>();
+    if (products) {
+      for (const product of products) {
+        for (const addon of product.addons) {
+          map.set(addon.id, product.id);
+        }
+      }
+    }
+    return map;
+  }, [products]);
+
   // Multi-plan toggle: one plan per product
   const togglePlan = useCallback((planId: string, productId: string) => {
     setForm((prev) => {
       const existing = prev.plans.find((p) => p.product_id === productId);
       if (existing?.plan_id === planId) {
-        // Deselect
-        return { ...prev, plans: prev.plans.filter((p) => p.product_id !== productId) };
+        // Deselect — also remove addons for this product
+        return {
+          ...prev,
+          plans: prev.plans.filter((p) => p.product_id !== productId),
+          addons: prev.addons.filter((a) => addonProductMap.get(a.addon_id) !== productId),
+        };
       }
       // Select or replace within product group
       const filtered = prev.plans.filter((p) => p.product_id !== productId);
@@ -45,7 +62,7 @@ export function OrderBuilder() {
         plans: [...filtered, { plan_id: planId, product_id: productId }],
       };
     });
-  }, []);
+  }, [addonProductMap]);
 
   const updatePlan = useCallback(
     (planId: string, updates: Partial<SelectedPlan>) => {
@@ -163,6 +180,7 @@ export function OrderBuilder() {
 
           <AddonSelector
             products={products}
+            selectedProductIds={new Set(form.plans.map((p) => p.product_id))}
             selectedAddons={form.addons}
             onToggleAddon={toggleAddon}
             onAddonQuantityChange={(id, qty) =>
