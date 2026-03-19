@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 
 interface AddonSelectorProps {
   products: Product[];
+  selectedPlanId: string | null;
   selectedAddons: SelectedAddon[];
   onToggleAddon: (addonId: string) => void;
   onAddonQuantityChange: (addonId: string, quantity: number) => void;
@@ -15,6 +16,7 @@ interface AddonSelectorProps {
 
 export function AddonSelector({
   products,
+  selectedPlanId,
   selectedAddons,
   onToggleAddon,
   onAddonQuantityChange,
@@ -24,19 +26,34 @@ export function AddonSelector({
   const isChecked = (id: string) => selectedAddons.some((a) => a.addon_id === id);
   const getSelected = (id: string) => selectedAddons.find((a) => a.addon_id === id);
 
+  // Find which product the selected plan belongs to
+  const selectedProduct = selectedPlanId
+    ? products.find((p) => p.plans.some((plan) => plan.id === selectedPlanId))
+    : null;
+
+  // Only show addons for the selected plan's product
+  const relevantProducts = selectedProduct ? [selectedProduct] : [];
+
   return (
     <section>
       <label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground mb-3 block">
         Addons
       </label>
+
+      {!selectedPlanId ? (
+        <p className="text-[13px] text-muted-foreground">
+          Select a plan to see available addons.
+        </p>
+      ) : relevantProducts.every((p) => p.addons.length === 0) ? (
+        <p className="text-[13px] text-muted-foreground">
+          No addons available for this plan.
+        </p>
+      ) : (
       <div className="space-y-6">
-        {products.map((product) => {
+        {relevantProducts.map((product) => {
           if (product.addons.length === 0) return null;
           return (
             <div key={product.id}>
-              <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-widest mb-2">
-                {product.name}
-              </div>
               <div className="grid grid-cols-1 gap-2">
                 {product.addons.map((addon) => {
                   const checked = isChecked(addon.id);
@@ -141,6 +158,7 @@ export function AddonSelector({
           );
         })}
       </div>
+      )}
     </section>
   );
 }

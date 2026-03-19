@@ -123,13 +123,19 @@ export function OrderBuilder() {
             selectedPlanId={form.plan_id}
             planPriceOverride={form.plan_price_override}
             planDiscount={form.plan_discount}
-            onPlanSelect={(id) =>
+            onPlanSelect={(id) => {
+              const oldProduct = form.plan_id
+                ? products.find((p) => p.plans.some((pl) => pl.id === form.plan_id))
+                : null;
+              const newProduct = products.find((p) => p.plans.some((pl) => pl.id === id));
+              const productChanged = oldProduct?.id !== newProduct?.id;
               updateForm({
                 plan_id: id,
                 plan_price_override: undefined,
                 plan_discount: undefined,
-              })
-            }
+                ...(productChanged ? { addons: [] } : {}),
+              });
+            }}
             onPlanPriceOverrideChange={(v) =>
               updateForm({ plan_price_override: v })
             }
@@ -138,6 +144,7 @@ export function OrderBuilder() {
 
           <AddonSelector
             products={products}
+            selectedPlanId={form.plan_id}
             selectedAddons={form.addons}
             onToggleAddon={toggleAddon}
             onAddonQuantityChange={(id, qty) =>
