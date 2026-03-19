@@ -1,105 +1,108 @@
 "use client";
 
+import { Card } from "@/components/ui/card";
 import { PriceEditor } from "./price-editor";
-import type { Product, Discount, SelectedPlan } from "@/lib/types";
+import type { Product, SelectedPlan, Discount } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface PlanSelectorProps {
   products: Product[];
-  selectedPlans: Record<string, SelectedPlan>; // keyed by product_id
-  onPlanSelect: (productId: string, planId: string) => void;
-  onPlanPriceOverrideChange: (productId: string, value: number | undefined) => void;
-  onPlanDiscountChange: (productId: string, discount: Discount | undefined) => void;
+  selectedPlans: SelectedPlan[];
+  onPlanToggle: (planId: string, productId: string) => void;
+  onPlanPriceOverrideChange: (planId: string, value: number | undefined) => void;
+  onPlanDiscountChange: (planId: string, discount: Discount | undefined) => void;
 }
 
 export function PlanSelector({
   products,
   selectedPlans,
-  onPlanSelect,
+  onPlanToggle,
   onPlanPriceOverrideChange,
   onPlanDiscountChange,
 }: PlanSelectorProps) {
-  return (
-    <section>
-      <label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground mb-1 block">
-        Plans
-      </label>
-      <p className="text-[12px] text-muted-foreground mb-3">
-        Select one plan per product to bundle.
-      </p>
-      <div className="space-y-6">
-        {products.map((product) => {
-          const selectedPlan = selectedPlans[product.id];
-          return (
-            <div key={product.id}>
-              <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-widest mb-2">
-                {product.name}
-              </div>
-              <div className="grid grid-cols-1 gap-2">
-                {product.plans.map((plan) => {
-                  const isSelected = selectedPlan?.plan_id === plan.id;
-                  return (
-                    <div key={plan.id}>
-                      <div
-                        className={cn(
-                          "group relative flex items-center px-4 py-3 rounded-lg cursor-pointer transition-colors",
-                          isSelected
-                            ? "border border-foreground bg-foreground/[0.03] border-l-[3px]"
-                            : "border border-border bg-card hover:border-muted-foreground/30"
-                        )}
-                        onClick={() => onPlanSelect(product.id, plan.id)}
-                      >
-                        {/* Radio */}
-                        <div className="mr-3 shrink-0">
-                          <div
-                            className={cn(
-                              "w-4 h-4 rounded-full border-[1.5px] transition-all flex items-center justify-center",
-                              isSelected
-                                ? "border-foreground bg-foreground"
-                                : "border-border group-hover:border-muted-foreground/50"
-                            )}
-                          >
-                            {isSelected && (
-                              <div className="w-[6px] h-[6px] rounded-full bg-primary-foreground" />
-                            )}
-                          </div>
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-[13px] font-medium text-foreground">
-                            {plan.name}
-                          </div>
-                          <div className="text-[13px] text-muted-foreground">
-                            {plan.description}
-                          </div>
-                        </div>
-                        <div className="text-right ml-4">
-                          <span className="font-mono text-[12px] text-muted-foreground">
-                            ${plan.base_price.toFixed(2)}
-                          </span>
-                          <span className="text-[12px] text-muted-foreground">/mo</span>
-                        </div>
-                      </div>
+  const getSelectedForProduct = (productId: string) =>
+    selectedPlans.find((p) => p.product_id === productId);
 
-                      {/* Inline price editor */}
-                      {isSelected && (
-                        <div className="mt-2 ml-7 pl-4 border-l-2 border-border py-2">
-                          <PriceEditor
-                            basePrice={plan.base_price}
-                            priceOverride={selectedPlan.price_override}
-                            discount={selectedPlan.discount}
-                            onPriceOverrideChange={(v) => onPlanPriceOverrideChange(product.id, v)}
-                            onDiscountChange={(d) => onPlanDiscountChange(product.id, d)}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center gap-2">
+        <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          Select Plans
+        </h2>
+        {selectedPlans.length > 0 && (
+          <span className="flex items-center justify-center w-5 h-5 rounded-full bg-foreground text-background text-[10px] font-semibold">
+            {selectedPlans.length}
+          </span>
+        )}
       </div>
-    </section>
+
+      {products.map((product) => {
+        const selected = getSelectedForProduct(product.id);
+        const selectedPlanData = selected
+          ? product.plans.find((p) => p.id === selected.plan_id)
+          : null;
+
+        return (
+          <div key={product.id} className="space-y-2">
+            <div className="flex items-center justify-between">
+              <h3 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                {product.name}
+              </h3>
+              <span className="text-[11px] text-muted-foreground font-mono">
+                {selected ? `${selectedPlanData?.name} selected` : "None selected"}
+              </span>
+            </div>
+            <div
+              className={cn(
+                "grid gap-2",
+                product.plans.length === 2
+                  ? "grid-cols-1 sm:grid-cols-2"
+                  : "grid-cols-1 sm:grid-cols-3"
+              )}
+            >
+              {product.plans.map((plan) => {
+                const isSelected = selected?.plan_id === plan.id;
+                return (
+                  <Card
+                    key={plan.id}
+                    className={cn(
+                      "p-3 cursor-pointer transition-all duration-150",
+                      isSelected
+                        ? "border-foreground bg-foreground/[0.03] border-l-[3px] pl-[11px]"
+                        : "border-border hover:border-muted-foreground/30"
+                    )}
+                    onClick={() => onPlanToggle(plan.id, product.id)}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium">{plan.name}</span>
+                      <span className="text-sm text-muted-foreground font-mono">
+                        ${plan.base_price.toFixed(2)}/mo
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {plan.description}
+                    </p>
+                  </Card>
+                );
+              })}
+            </div>
+
+            {selectedPlanData && selected && (
+              <PriceEditor
+                basePrice={selectedPlanData.base_price}
+                priceOverride={selected.price_override}
+                discount={selected.discount}
+                onPriceOverrideChange={(v) =>
+                  onPlanPriceOverrideChange(selected.plan_id, v)
+                }
+                onDiscountChange={(d) =>
+                  onPlanDiscountChange(selected.plan_id, d)
+                }
+              />
+            )}
+          </div>
+        );
+      })}
+    </div>
   );
 }
