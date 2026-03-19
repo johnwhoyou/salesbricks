@@ -91,6 +91,7 @@ def create_order(req: CreateOrderRequest, db: Session = Depends(get_db)):
         contract_months=req.contract_months,
         end_date=end_date,
         billing_frequency=req.billing_frequency,
+        status="confirmed",
     )
     db.add(order)
     db.flush()
