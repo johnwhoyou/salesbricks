@@ -14,34 +14,7 @@ from app.schemas.order import (
 router = APIRouter(prefix="/api/v1", tags=["orders"])
 
 
-def _to_order_response(order: Order) -> OrderResponse:
-    plan_resps = [
-        OrderPlanResponse(
-            id=op.id,
-            plan_id=op.plan_id,
-            plan_name=op.plan.name,
-            product_name=op.plan.product.name,
-            base_price=float(op.plan.base_price),
-            price_at_purchase=float(op.price_at_purchase),
-            override_price=float(op.override_price) if op.override_price else None,
-            discount_type=op.discount_type,
-            discount_value=float(op.discount_value) if op.discount_value else None,
-        )
-        for op in order.plans
-    ]
-    addon_resps = [
-        OrderAddonResponse(
-            id=oa.id,
-            addon_id=oa.addon_id,
-            addon_name=oa.addon.name,
-            base_price=float(oa.addon.base_price),
-            quantity=oa.quantity,
-            override_price=float(oa.override_price) if oa.override_price else None,
-            discount_type=oa.discount_type,
-            discount_value=float(oa.discount_value) if oa.discount_value else None,
-        )
-        for oa in order.addons
-    ]
+def _to_response(order: Order) -> OrderResponse:
     return OrderResponse(
         id=order.id,
         customer_name=order.customer_name,
@@ -50,8 +23,32 @@ def _to_order_response(order: Order) -> OrderResponse:
         end_date=order.end_date,
         billing_frequency=order.billing_frequency,
         status=order.status,
-        plans=plan_resps,
-        addons=addon_resps,
+        plans=[
+            OrderPlanResponse(
+                id=op.id,
+                plan_id=op.plan_id,
+                plan_name=op.plan.name,
+                product_name=op.plan.product.name,
+                price_at_purchase=float(op.price_at_purchase),
+                override_price=float(op.override_price) if op.override_price else None,
+                discount_type=op.discount_type,
+                discount_value=float(op.discount_value) if op.discount_value else None,
+            )
+            for op in order.plans
+        ],
+        addons=[
+            OrderAddonResponse(
+                id=oa.id,
+                addon_id=oa.addon_id,
+                addon_name=oa.addon.name,
+                base_price=float(oa.addon.base_price),
+                quantity=oa.quantity,
+                override_price=float(oa.override_price) if oa.override_price else None,
+                discount_type=oa.discount_type,
+                discount_value=float(oa.discount_value) if oa.discount_value else None,
+            )
+            for oa in order.addons
+        ],
     )
 
 
@@ -59,7 +56,7 @@ def _load_order(db: Session, order_id: UUID) -> Order:
     order = (
         db.query(Order)
         .options(
-            joinedload(Order.plans).joinedload(OrderPlan.plan),
+            joinedload(Order.plans).joinedload(OrderPlan.plan).joinedload(Plan.product),
             joinedload(Order.addons).joinedload(OrderAddon.addon),
         )
         .filter(Order.id == order_id)
@@ -85,40 +82,42 @@ def create_order(req: CreateOrderRequest, db: Session = Depends(get_db)):
 
     for plan_input in req.plans:
         plan = db.query(Plan).filter(Plan.id == plan_input.plan_id).one()
-        order_plan = OrderPlan(
-            order_id=order.id,
-            plan_id=plan_input.plan_id,
-            price_at_purchase=float(plan.base_price),
-            override_price=plan_input.override_price,
-            discount_type=plan_input.discount_type,
-            discount_value=plan_input.discount_value,
+        db.add(
+            OrderPlan(
+                order_id=order.id,
+                plan_id=plan_input.plan_id,
+                price_at_purchase=float(plan.base_price),
+                override_price=plan_input.override_price,
+                discount_type=plan_input.discount_type,
+                discount_value=plan_input.discount_value,
+            )
         )
-        db.add(order_plan)
 
     for addon_input in req.addons:
-        order_addon = OrderAddon(
-            order_id=order.id,
-            addon_id=addon_input.addon_id,
-            quantity=addon_input.quantity,
-            override_price=addon_input.override_price,
-            discount_type=addon_input.discount_type,
-            discount_value=addon_input.discount_value,
+        db.add(
+            OrderAddon(
+                order_id=order.id,
+                addon_id=addon_input.addon_id,
+                quantity=addon_input.quantity,
+                override_price=addon_input.override_price,
+                discount_type=addon_input.discount_type,
+                discount_value=addon_input.discount_value,
+            )
         )
-        db.add(order_addon)
 
     db.commit()
-    order = _load_order(db, order.id)
-    return _to_order_response(order)
+    return _to_response(_load_order(db, order.id))
 
 
 @router.get("/orders/{order_id}", response_model=OrderResponse)
 def get_order(order_id: UUID, db: Session = Depends(get_db)):
-    order = _load_order(db, order_id)
-    return _to_order_response(order)
+    return _to_response(_load_order(db, order_id))
 
 
 @router.put("/orders/{order_id}", response_model=OrderResponse)
-def update_order(order_id: UUID, req: CreateOrderRequest, db: Session = Depends(get_db)):
+def update_order(
+    order_id: UUID, req: CreateOrderRequest, db: Session = Depends(get_db)
+):
     order = db.query(Order).filter(Order.id == order_id).first()
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
@@ -133,29 +132,30 @@ def update_order(order_id: UUID, req: CreateOrderRequest, db: Session = Depends(
     db.query(OrderPlan).filter(OrderPlan.order_id == order.id).delete()
     for plan_input in req.plans:
         plan = db.query(Plan).filter(Plan.id == plan_input.plan_id).one()
-        order_plan = OrderPlan(
-            order_id=order.id,
-            plan_id=plan_input.plan_id,
-            price_at_purchase=float(plan.base_price),
-            override_price=plan_input.override_price,
-            discount_type=plan_input.discount_type,
-            discount_value=plan_input.discount_value,
+        db.add(
+            OrderPlan(
+                order_id=order.id,
+                plan_id=plan_input.plan_id,
+                price_at_purchase=float(plan.base_price),
+                override_price=plan_input.override_price,
+                discount_type=plan_input.discount_type,
+                discount_value=plan_input.discount_value,
+            )
         )
-        db.add(order_plan)
 
     # Replace addons
     db.query(OrderAddon).filter(OrderAddon.order_id == order.id).delete()
     for addon_input in req.addons:
-        order_addon = OrderAddon(
-            order_id=order.id,
-            addon_id=addon_input.addon_id,
-            quantity=addon_input.quantity,
-            override_price=addon_input.override_price,
-            discount_type=addon_input.discount_type,
-            discount_value=addon_input.discount_value,
+        db.add(
+            OrderAddon(
+                order_id=order.id,
+                addon_id=addon_input.addon_id,
+                quantity=addon_input.quantity,
+                override_price=addon_input.override_price,
+                discount_type=addon_input.discount_type,
+                discount_value=addon_input.discount_value,
+            )
         )
-        db.add(order_addon)
 
     db.commit()
-    order = _load_order(db, order.id)
-    return _to_order_response(order)
+    return _to_response(_load_order(db, order.id))
